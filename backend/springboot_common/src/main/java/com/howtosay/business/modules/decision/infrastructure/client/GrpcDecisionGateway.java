@@ -1,0 +1,36 @@
+package com.howtosay.business.modules.decision.infrastructure.client;
+
+import com.howtosay.agent.v1.DecisionServiceGrpc.DecisionServiceBlockingStub;
+import com.howtosay.business.modules.decision.domain.service.DecisionGateway;
+import com.howtosay.business.modules.decision.domain.value.DecisionInput;
+import com.howtosay.business.modules.decision.domain.value.Proposal;
+import com.howtosay.business.modules.decision.enums.FailureEnum;
+import com.howtosay.business.modules.decision.error.DecisionException;
+import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
+import java.util.concurrent.TimeUnit;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+@Component
+@ConditionalOnProperty(name = "agent.mode", havingValue = "grpc")
+public record GrpcDecisionGateway(DecisionServiceBlockingStub stub) implements DecisionGateway {
+    public Proposal decide(DecisionInput input) {
+        try {
+            var result = stub.withDeadlineAfter(50, TimeUnit.SECONDS).decide(DecisionProtoAdapter.encode(input));
+            return DecisionProtoAdapter.decode(input.jobId(), result);
+        } catch (StatusRuntimeException ex) {
+            throw mapError(ex.getStatus().getCode());
+        }
+    }
+
+    public static DecisionException mapError(Status.Code code) {
+        return switch (code) {
+            case DEADLINE_EXCEEDED -> new DecisionException(FailureEnum.TIMEOUT, true);
+            case DATA_LOSS -> new DecisionException(FailureEnum.INVALID_RESULT, true);
+            case INVALID_ARGUMENT, UNAUTHENTICATED, PERMISSION_DENIED, UNIMPLEMENTED ->
+                    new DecisionException(FailureEnum.UPSTREAM, false);
+            default -> new DecisionException(FailureEnum.UPSTREAM, true);
+        };
+    }
+}

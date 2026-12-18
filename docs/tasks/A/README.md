@@ -1,25 +1,69 @@
-# A · 前端｜Vue 3 + Vite + TypeScript H5
+# A · Vue 3 移动端
 
-负责从登录到重新收集意见的移动端体验。只消费 B 的 I1–I3，不访问模型或地图。输入为[公开契约](../../infra/contracts.md)、[Room 快照](../../infra/rooms.json)、[产品验收](../../prd/README.md)。输出为 `frontend/`、H5 构建产物、运行说明和演示录屏。
+[三人进度](../README.md) · [接口与错误](../../infra/contracts.md) · [OpenAPI](../../infra/openapi.yaml) · [11 份房间快照](../../infra/rooms.json) · [请求与事件样例](../../infra/examples.json) · [验收](../../prd/acceptance.md)
 
-## D1 · 7 小时，独立跑通视图
+**第一步先跑通登录，再用快照做完整页面。** 当前 `frontend/` 尚未初始化。B 的注册、登录可以实调，群与轮次仅有 [RoomApi](../../../backend/springboot_common/src/main/java/com/howtosay/business/modules/room/controller/RoomApi.java) 和 [RoundApi](../../../backend/springboot_common/src/main/java/com/howtosay/business/modules/round/controller/RoundApi.java) 签名。不要把未挂载的 404 当成入群失败，也不要让页面直接调用 C。
 
-- [ ] **2 h** 创建 Vue 3 + Vite + TypeScript 项目，使用 Pinia 和 fetch。按 [OpenAPI](../../infra/openapi.yaml) 建类型。配置开发和预览代理，手机在同一 Wi-Fi 打开 H5。统一处理 Bearer、错误、超时。区分 authStore 和 roomStore。真、假适配器提供相同方法，页面禁止直接拼 URL。
-- [ ] **2 h** 完成账号、我的群、六位码倒计时、群 ID 申请、群主审核、退群与解散确认。群目标可修改，最多 500 字，已发布问卷显示 Round.goal。六位码保留前导零，有效期内退群再加入也免审。按 role 显示群主按钮，成员身份同样可交卷投票。配置编辑从 current.config 复制，首次用两个默认题。默认题可改名、删除或排序，合计 1–10 题，本轮输入框用 key 定位，不能要求前后两轮 key 一致。提示词限 1000 字，公告限 500 字。不设独立地点和时间输入。发布失败保留表单并定位说明原因，响应丢失先查是否成功。
-- [ ] **2 h** 用 lobby、form、sent、thinking、published、voting、tie、pass、again、failed、empty 演练所有视图。样例时钟按 server_now 重置，成员模式单独设置 submitted 和 voted。
-- [ ] **1 h** 与 B 对接真实注册、登录、创建、加入、开始、交卷。交付两端同房截图，并确认晚到响应处理方式。
+| 时间预算 | 交付 | 联调对象 |
+|---|---|---|
+| D1 · 7 h | A1 工程与登录、A2 所有静态状态、A3 群与发布 | B 提供真实账号和首个房间 |
+| D2 · 7 h | A4 轮询与信息流、A5 本人复用、A6 公示与投票 | B 的群/轮次接口，C 提供提案样例 |
+| D3 · 5 h + 2 h 缓冲 | A7 真机双轮、异常路径、录屏 | 主验 T01、T02、T08，协作 T03、T05、T07、T09 |
 
-## D2 · 7 小时，接入全部业务
+## A1　新增工程和请求边界
 
-- [ ] **2 h** 封装房间轮询和倒计时。前台每 2 秒刷新，上次请求未完成时跳过，隐藏清理定时器。校验 room_id、revision、round_id，缓存本人当轮成功回执。401 返回登录，409 重读快照，提示本次是否实际成功。
-- [ ] **2 h** 按群事件序号追加卡片，修改和清空说明弹新消息，重连补齐且不重复提醒。按 previous-answer 返回的本轮 key 逐题显示「使用上一轮答案」。有条目但 text 为空时仍显示按钮和“上一轮未填写”，缺少该 key 才隐藏。替换或清空前确认，允许全空提交。用 T08.6–T08.11 检查。未提交文本只在内存保留。提前结束二次确认应提示群主其本人也可能未提交。
-- [ ] **2 h** 接入生成失败、重试、空轮、单提案和分歧说明、投票和下一轮。提案突出行动和待核实项，按来源显示时间，Open-Meteo 提供署名与链接，DEMO 醒目标注。未结算不展示票数。
-- [ ] **1 h** 与 B、C 完成双轮。构建前设置 VITE_MOCK=false，核实所有业务请求均使用同源 /api/v1，经 Vite 转发至 B，刷新后个人状态准确。
+以下路径均相对 frontend，属于待建文件。使用 Vue 3、Vite、TypeScript、Pinia、fetch 和 Vitest。提交依赖锁和不含密钥的环境模板。
 
-## D3 · 5 小时验证 + 2 小时缓冲
+| 新增位置 | 实现约定 |
+|---|---|
+| vite.config.ts | 复制[开发与预览代理](../../infra/README.md)到 server.proxy 和 preview.proxy。保留 /api/v1，使用 socket.remoteAddress **覆盖** X-HTS-Source，不能转发浏览器伪造的来源 |
+| src/api/types.ts | 按 OpenAPI 建类型。可空字段和空数组分开，六位码用字符串，ID 不转数字，按 Unicode 码点计字 |
+| src/api/http.ts | 相对地址、Bearer、JSON、AbortController、无 body 动作、401/409/422/429 处理。成功直接读响应对象，URL 和控制台不出现凭据或问卷 |
+| src/api/rooms.ts、mock.ts | 真、假实现共享方法和返回类型。只在显式 VITE_MOCK 开关下读样例，真实请求失败不得自动回退假数据 |
+| src/stores/auth.ts、room.ts | 登录态与房间态分开。登出清草稿、本人回执、上轮回答和轮询；重新登录按 room_id 恢复 |
 
-- [ ] 按[局域网演示说明](../../infra/README.md)启动构建预览，确认手机不请求 localhost。用手机与桌面共四个隔离会话测试长标题、键盘遮挡、切后台、迟交、重复点击、重新登录和无网络。用 Vitest 校验倒计时、回执合并、已读规则。
-- [ ] 主验 T01、T02、T08，参与 T03、T05、T07、T09。与群主和普通成员分别检查网络响应。确保 URL、控制台和持久存储不出现问卷原文。
-- [ ] 提交构建命令、代理说明、双轮演示录屏。确认群主点“再来一轮”先可编辑，只有点开始才创建轮次。
+- [ ] 用本机 B 验证注册成功自动进入首页，错误密码只显示统一提示。建群和加入走模拟适配器，等 B1 开通后切真实接口。
 
-**完成标准**　移除模拟适配器后无需改页面即可切换真服务。成员看不到越权操作，群主本人能投票，平票显示未通过，重开没有旧回执。
+## A2　用快照验视图和权限
+
+| 样例 | 屏幕和交互 |
+|---|---|
+| lobby | 当前目标、群 ID、人数、群码到期时间。群主可编辑配置，普通成员隐藏管理动作 |
+| form → sent → thinking | 显示 Round.goal、说明、输入框和倒计时。本人交卷后锁表单。群主提前结束独立确认，可能放弃自己的未提交问卷 |
+| published → voting | 单项提案、冲突、依据、未知项。成员和群主都有票权，未交卷也能投。中途没有票数 |
+| tie / pass | 两个互斥结算样例。按 tally 展示三类人数，平票未通过，人数分母为 eligible_count |
+| again / failed / empty | 新轮清回执和草稿。失败仅 can_retry 的群主能重试。无人提交不显示提案 |
+
+- [ ] 每个样例分别切换 OWNER、MEMBER、eligible=false。样例时钟以 server_now 重置。本人状态随账号独立，页面不得自行推断他人的进度。
+
+## A3　接群和发布
+
+1. 接 myRooms、createRoom、joinRoom、applyToRoom 和审核流程。有效码保留前导零，过期引导群 ID 申请。PENDING 不进入房间。满员保留申请，群主手动再审。区分退出和解散的确认文案。
+2. 目标去首尾空白后 1–500 字。PATCH 只改 Room.goal，已发布轮仍展示 Round.goal。配置从 current.config 深拷贝，首次预填「想要的」「不想要的」，允许删除、重命名和重排。只保留 1–10 题，标题 1–20 字且去首尾空白后唯一，不加独立地点或时间字段。
+3. 提示词最多 1000 字、公告 500 字。收集与表决 30–1800 秒，分别默认 300、60 秒。发布传 previous_round_id、expected_goal 和完整 config。422 用 field 定位输入框，保留所有输入。GOAL_CHANGED 先确认最新目标，超时先 GET 再判断是否成功。
+
+**验收**　手机经 5173 完成建群、加入、审批、修改目标、发布和一次交卷。覆盖 T01、T02，重点检查同名标题、跨设备目标变更和响应丢失。
+
+## A4　轮询和信息流
+
+- [ ] 在 `src/composables/useRoomPolling.ts` 前台每 2 秒请求，未完成时跳过，后台暂停、恢复立即刷新。检查账号、room_id、revision、round_id，旧响应不得覆盖新轮。同轮 submitted、voted 只从 false 变 true，同版本用较新的 server_now 校时。
+- [ ] 倒计时使用 deadline_at 减 server_now 再减本地单调经过时间。归零禁用按钮并重读，不在客户端自行结算。409 或提交超时先看本人回执，不自动重发写请求。
+- [ ] 按 last_event_seq 补读 events，使用 next_after 翻页直到 has_more=false。按群和 seq 去重。按账号和群保存已提醒序号，首次只读当前说明。更新、清空分别提醒，阅读旧消息时提示新消息并保持滚动位置。
+
+## A5　本人答案逐题复用
+
+- [ ] 仅当前可填写的本人调用 previousAnswer，禁止传用户参数。按返回的**本轮 key** 建 Map，使用 `map.has(key)` 决定按钮。空串标「上一轮未填写」，缺 key 才隐藏。重建同名题无需沿用旧 key。
+- [ ] 替换或清空已有内容先确认。只改变这一题，不自动交卷。提交时覆盖所有当前 key，每项最多 300 字，空白传空串，全空也可提交。上轮副本和草稿只留内存，退群、提交、轮次切换及截止后清掉。
+- [ ] 以 [PreviousAnswer 示例](../../infra/examples.json) 回归 T08.5–T08.11。另测重命名保留旧 key、换设备登录、退出后重入和跳过一轮。
+
+## A6–A7　公示、表决和真机交付
+
+- [ ] 单项提案纯文本渲染，展示行动、conflicts、依据时间、warnings。突出 DEMO 和 DEGRADED，Open-Meteo 提供署名、链接与时段筛选说明。发起表决、确认投票、提前结束分别处理。点「再来一轮」只进入编辑，确认发布才创建新轮。
+- [ ] Vitest 覆盖晚到响应、时钟恢复、事件去重、同名空串和清空确认。用四个隔离会话跑[双轮脚本](../README.md)，补群外账号验证越权。检查长标题、键盘、断网、后台恢复及无个人信息泄漏。
+- [ ] 从 frontend 运行以下命令，将地址换成演示电脑实际局域网 IP。用手机确认网络面板仅访问 5173。交付锁文件、测试结果、启动说明和两轮录屏。
+
+```sh
+npm run test -- --run
+VITE_MOCK=false VITE_API_BASE=/api/v1 npm run build
+npm run preview -- --host 192.168.1.23 --port 5173 --strictPort
+```

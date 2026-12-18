@@ -91,11 +91,11 @@ B 在关闭收集的 MySQL 事务内插入 decision_jobs，唯一键为 (round_i
 
 **调用方式**　B 连接 `127.0.0.1:50051`，调用一元 RPC `howtosay.agent.v1.DecisionService/Decide`。请求和响应均为 Protobuf 二进制。metadata 传 `authorization: Bearer <SERVICE_TOKEN>`，C 在调用 Runner 前验证。此令牌仅供两端使用，不转发用户 JWT。明文 gRPC 仅限本机回环。FastAPI 的 `GET /healthz` 只供本机检查，决策无 HTTP 入口。
 
-**生成与联调**　B、C 共用仓库内唯一一份 [decision.proto](decision.proto)，禁止各自复制修改。B 在 Maven 中将 `../docs/infra` 设为 proto 源目录，由 protoc 和 [protoc-gen-grpc-java](https://grpc.io/docs/languages/java/basics/) 生成消息与 `DecisionServiceGrpc`。C 在已安装 [grpcio-tools](https://grpc.io/docs/languages/python/quickstart/) 的环境中从仓库根执行以下命令，生成目录加入 Python 导入路径。
+**生成与联调**　B、C 共用仓库内唯一一份 [decision.proto](decision.proto)，禁止各自复制修改。B 在 Maven 中将 `../../docs/infra` 设为 proto 源目录，由 protoc 和 [protoc-gen-grpc-java](https://grpc.io/docs/languages/java/basics/) 生成消息与 `DecisionServiceGrpc`。C 从仓库根执行以下命令。Makefile 用虚拟 proto 路径生成包内导入，产物在 app/generated，不提交生成代码。
 
 ```sh
-mkdir -p agent/generated
-python -m grpc_tools.protoc -I docs/infra --python_out=agent/generated --grpc_python_out=agent/generated decision.proto
+cd backend/fastapi_agents
+make setup  # 已安装依赖时可直接 make proto
 ```
 
 [请求与响应样例](grpc-examples.json) 的两个顶层键分别对应两条消息。Java 用 protobuf-java-util 的 JsonFormat、Python 用 ParseDict 分别载入，JSON 只用于测试。新增字段使用新编号，删除的字段号保留。修改字段需两端重新生成并回放样例。
@@ -105,7 +105,7 @@ python -m grpc_tools.protoc -I docs/infra --python_out=agent/generated --grpc_py
 | 消息 | 值与校验 |
 |---|---|
 | DecisionRequest | job_id 为 1–64 字随机任务标识。goal 取本轮目标，prompt、sections 取发布快照。as_of 为收集结束时刻，重试不变。仅传 1–200 份已提交、打乱并遮蔽联系方式的 answers。禁止发送账号、群 ID、个人提交时间、公告、投票和令牌 |
-| Section、Answer、Entry | 沿用 HTTP 同名对象的长度要求。1–10 道题，key 和去除首尾空白的标题各自唯一。每份 entries 必须恰好覆盖全部 key，无意见传空字符串，允许整份留空。C 从文字与工具获取时空信息 |
+| Section、Answer、Entry | 沿用 HTTP 同名对象的长度要求。1–10 道题，key 和去除首尾空白的标题各自唯一。B 出站时将客户端 key 按题序映射为 q1 至 q10，答案同步映射，脱敏后标题冲突时另取唯一名称。每份 entries 必须恰好覆盖全部 key，无意见传空字符串，允许整份留空。C 从文字与工具获取时空信息 |
 | DecisionResult | 回显 job_id 和一份 proposal。C 用 Pydantic 校验，B 映射到 OpenAPI 的 Proposal，复核长度、条数、枚举和来源。拒绝缺失消息、无效时间、未知枚举及 UNSPECIFIED。Timestamp 转 RFC 3339，枚举取名称，空列表显式输出 []，未填写的 text 保留空字符串 |
 | Proposal | title、action、reasons、evidence、warnings、mode、conflicts 均须出现在公开 JSON 中。分歧逐项给出 issue、chosen、reason、basis（MAJORITY、TIE、FEASIBILITY）。来源仅允许 group、amap_mcp、open_meteo、campus_demo。证据包含概括事实和 observed_at。信息不足用 DEGRADED 并写明缺失项，虚构数据强制 DEMO。意见冲突仍是成功结果 |
 

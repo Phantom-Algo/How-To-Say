@@ -1,2 +1,15 @@
 ## macos
 .DS_Store
+
+# Local backend settings and build outputs
+.env
+.env.*
+!.env.example
+backend/springboot_common/target/
+backend/fastapi_agents/.venv/
+backend/fastapi_agents/app/generated/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+.idea/

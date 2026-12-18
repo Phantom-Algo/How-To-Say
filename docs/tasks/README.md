@@ -1,25 +1,37 @@
 # 三天交付计划｜怎么说
 
-**目标**　第二天晚上走完真实业务，第三天只修问题和准备答辩。按每天每人约 7 小时有效开发估算，总计约 63 人时。首日先冻结字段，三人分别用静态快照、决策桩、匿名输入开工。
+**目标**　第二天晚上走完真实业务，第三天只修问题和准备答辩。按每天每人约 7 小时有效开发估算，总计约 63 人时。接口已冻结，三人分别用静态快照、决策桩、匿名输入开工。
 
-| 人员 | 独占目录（建议） | 接口责任 | 不等待其他人的启动方式 |
+| 人员 | 开发目录 | 接口责任 | 不等待其他人的启动方式 |
 |---|---|---|---|
 | [A · Vue 3 H5](A/README.md) | `frontend/` | I1–I3 消费者，Vite 局域网入口 | 用 [11 个 Room 状态](../infra/rooms.json) 驱动视图，切换群主和成员 |
-| [B · Spring Boot](B/README.md) | `backend/` | I1–I4、I5 Java 客户端、业务库和 Redis | 进程内读取 [DecisionResult](../infra/grpc-examples.json)，替换 job_id，独立跑完整业务 |
-| [C · FastAPI](C/README.md) | `agent/` | I5 Python 服务端、I6–I8、Agent 统计库 | 回放 [DecisionRequest](../infra/grpc-examples.json)，用合成响应测试 Runner |
+| [B · Spring Boot](B/README.md) | `backend/springboot_common/` | I1–I4、I5 Java 客户端、业务库和 Redis | 进程内读取 [DecisionResult](../infra/grpc-examples.json)，替换 job_id，独立开发业务 |
+| [C · FastAPI](C/README.md) | `backend/fastapi_agents/` | I5 Python 服务端、I6–I8、Agent 统计库 | 回放 [DecisionRequest](../infra/grpc-examples.json)，用合成响应测试引擎 |
+
+## 开工前先确认现状
+
+[双后端启动与故障定位](../../backend/README.md) · [B 现有类与开发步骤](B/README.md) · [C 引擎接口与工具拆分](C/README.md) · [A 视图与接口表](A/README.md)
+
+| 已有基础 | 下一次合流前要补的内容 |
+|---|---|
+| A 有 11 个快照、HTTP 样例和 OpenAPI，目前 frontend 为空 | A1–A3 建立代理、登录、静态状态切换和群页面 |
+| B 已有真实注册登录、18 个群和轮次操作签名、SQL、加密、限频、缓存、桩和 gRPC 客户端 | B1–B3 挂载 Controller、实现应用服务、仓储和事务。接口签名本身不会产生可用路由 |
+| C 已有 healthz、gRPC、DEMO 引擎、统计写入和模型配置工厂 | C1–C3 实现 LiveEngine 和工具，C4–C5 补按人数聚合与核验。当前 gRPC 返回 DEMO |
+
+**联调顺序**　A ↔ B 先接账号，再按群、问卷、表决逐组切换。B ↔ C 先用 GrpcSmokeTest 验证传输，再独立验真实模型。B 的 AGENT_MODE=grpc 只决定传输方式。C 的有效证据以实际引擎、调用记录和结果模式为准。
 
 ## 第一天开始前 20 分钟
 
 先用[组件图](../infra/components.png)对齐分工。A、B 对照 [OpenAPI](../infra/openapi.yaml) 和[房间快照](../infra/rooms.json)，B、C 对照 [decision.proto](../infra/decision.proto) 和 [gRPC 样例](../infra/grpc-examples.json)。B 维护 HTTP 契约，C 维护 proto，跨端变更先按[联调契约](../infra/contracts.md)同步样例，双方重新生成类型。各自在负责目录提供启动命令、锁定依赖和不含密钥的环境变量模板。
 
-演示电脑复用现有 MySQL、Redis。B 准备业务库和 Redis 配置，C 准备独立统计库。A 负责局域网 5173 入口。三人共用[本机运行说明](../infra/README.md)和[验收用例](../prd/acceptance.md)。
+演示电脑复用现有 MySQL、Redis。B 用 Flyway 管理业务库并配置 Redis，C 用 Alembic 管理独立统计库。A 负责局域网 5173 入口。三人共用[本机运行说明](../infra/README.md)和[验收用例](../prd/acceptance.md)。
 
 ## 每天合流
 
 | 时点 | A | B | C | 当场验收 |
 |---|---|---|---|---|
-| D1 上午 | Vue 3 + Vite + TS、fetch、手机打开静态页面 | Spring Boot、MyBatis-Plus、Redis、生成 Java 客户端 | 生成 Python 服务端，验证模型、高德 MCP 和小时天气 API | 同一份 proto 能在两端编译，手机可访问演示电脑 |
-| D1 下午 | 我的群、审核、配置与信息流 | 注册、群、问卷、事件与提交 | gRPC 测试服务、鉴权、官方 MCP 与本地工具 | 手机通过代理建群并提交。Java 调 Python 验证合成提案、错误凭据及超时 |
+| D1 上午 | Vue 3 + Vite + TS、fetch、手机打开静态页面 | 验账号与库，交付首个房间和凭码入群 | 回放 DEMO，验证模型、高德 MCP 和小时天气 API | 同一份 proto 能在两端编译，手机可访问演示电脑 |
+| D1 下午 | 我的群、审核、配置与信息流 | 审核、问卷、事件与提交 | 官方 MCP、本地工具与 Runner 首次调用 | 手机通过代理建群并提交。Java 调 Python 验证合成提案、错误凭据及超时 |
 | D2 上午 | 接 I1–I3，校时与逐题使用上一轮答案 | 截止、计票、本人上次回答、任务执行 | 工具适配、按人数汇总与冲突说明 | 午间用桩完成四人闭环，验证平票与再次收集 |
 | D2 下午 | 退群解散、离线消息与更新提醒 | 接真实 C、旧任务保护 | 真实 Runner 与数据源，脱敏统计 | 晚间关闭桩。四人提交、真实多步工具调用、表决、再开。记录工具来源和总延迟 |
 | D3 上午 | 手机与多账号走查 | 并发与缓存测试、本机启动演练 | 超时、注入、多数意见冲突、200 份问卷 | 按 T01–T10 签收，区分真实证据与演示数据 |
