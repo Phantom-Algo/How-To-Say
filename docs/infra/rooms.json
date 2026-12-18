@@ -1,0 +1,570 @@
+{
+  "lobby": {
+    "room_id": "g1",
+    "goal": "今晚去哪吃",
+    "code": "042391",
+    "role": "OWNER",
+    "member_count": 4,
+    "server_now": "2026-12-18T17:29:00+08:00",
+    "revision": 4,
+    "current": null,
+    "code_expires_at": "2026-12-18T17:34:00+08:00",
+    "last_event_seq": 0
+  },
+  "form": {
+    "room_id": "g1",
+    "goal": "今晚去哪吃",
+    "code": "042391",
+    "role": "OWNER",
+    "member_count": 4,
+    "server_now": "2026-12-18T17:30:00+08:00",
+    "revision": 5,
+    "current": {
+      "round_id": "r1",
+      "number": 1,
+      "phase": "COLLECTING",
+      "config": {
+        "prompt": "我们今晚 18:00 在长沙市示例大学南门集合，优先步行能到的地方。",
+        "notice": "预算按人均填写",
+        "sections": [
+          {
+            "key": "want",
+            "title": "想要的"
+          },
+          {
+            "key": "avoid",
+            "title": "不想要的"
+          },
+          {
+            "key": "extra_1",
+            "title": "预算"
+          }
+        ],
+        "collect_seconds": 300
+      },
+      "prompt_rev": 1,
+      "notice_rev": 1,
+      "eligible_count": 4,
+      "deadline_at": "2026-12-18T17:35:00+08:00",
+      "submitted": false,
+      "voted": false,
+      "proposal": null,
+      "tally": null,
+      "failure": null,
+      "can_retry": false,
+      "eligible": true,
+      "goal": "今晚去哪吃"
+    },
+    "code_expires_at": "2026-12-18T17:34:00+08:00",
+    "last_event_seq": 3
+  },
+  "sent": {
+    "room_id": "g1",
+    "goal": "今晚去哪吃",
+    "code": "042391",
+    "role": "OWNER",
+    "member_count": 4,
+    "server_now": "2026-12-18T17:31:00+08:00",
+    "revision": 5,
+    "current": {
+      "round_id": "r1",
+      "number": 1,
+      "phase": "COLLECTING",
+      "config": {
+        "prompt": "我们今晚 18:00 在长沙市示例大学南门集合，优先步行能到的地方。",
+        "notice": "预算按人均填写",
+        "sections": [
+          {
+            "key": "want",
+            "title": "想要的"
+          },
+          {
+            "key": "avoid",
+            "title": "不想要的"
+          },
+          {
+            "key": "extra_1",
+            "title": "预算"
+          }
+        ],
+        "collect_seconds": 300
+      },
+      "prompt_rev": 1,
+      "notice_rev": 1,
+      "eligible_count": 4,
+      "deadline_at": "2026-12-18T17:35:00+08:00",
+      "submitted": true,
+      "voted": false,
+      "proposal": null,
+      "tally": null,
+      "failure": null,
+      "can_retry": false,
+      "eligible": true,
+      "goal": "今晚去哪吃"
+    },
+    "code_expires_at": "2026-12-18T17:34:00+08:00",
+    "last_event_seq": 3
+  },
+  "thinking": {
+    "room_id": "g1",
+    "goal": "今晚去哪吃",
+    "code": null,
+    "role": "OWNER",
+    "member_count": 4,
+    "server_now": "2026-12-18T17:35:00+08:00",
+    "revision": 6,
+    "current": {
+      "round_id": "r1",
+      "number": 1,
+      "phase": "DECIDING",
+      "config": {
+        "prompt": "我们今晚 18:00 在长沙市示例大学南门集合，优先步行能到的地方。",
+        "notice": "预算按人均填写",
+        "sections": [
+          {
+            "key": "want",
+            "title": "想要的"
+          },
+          {
+            "key": "avoid",
+            "title": "不想要的"
+          },
+          {
+            "key": "extra_1",
+            "title": "预算"
+          }
+        ],
+        "collect_seconds": 300
+      },
+      "prompt_rev": 1,
+      "notice_rev": 1,
+      "eligible_count": 4,
+      "deadline_at": null,
+      "submitted": true,
+      "voted": false,
+      "proposal": null,
+      "tally": null,
+      "failure": null,
+      "can_retry": false,
+      "eligible": true,
+      "goal": "今晚去哪吃"
+    },
+    "code_expires_at": "2026-12-18T17:34:00+08:00",
+    "last_event_seq": 4
+  },
+  "failed": {
+    "room_id": "g1",
+    "goal": "今晚去哪吃",
+    "code": null,
+    "role": "OWNER",
+    "member_count": 4,
+    "server_now": "2026-12-18T17:36:00+08:00",
+    "revision": 7,
+    "current": {
+      "round_id": "r1",
+      "number": 1,
+      "phase": "FAILED",
+      "config": {
+        "prompt": "我们今晚 18:00 在长沙市示例大学南门集合，优先步行能到的地方。",
+        "notice": "预算按人均填写",
+        "sections": [
+          {
+            "key": "want",
+            "title": "想要的"
+          },
+          {
+            "key": "avoid",
+            "title": "不想要的"
+          },
+          {
+            "key": "extra_1",
+            "title": "预算"
+          }
+        ],
+        "collect_seconds": 300
+      },
+      "prompt_rev": 1,
+      "notice_rev": 1,
+      "eligible_count": 4,
+      "deadline_at": null,
+      "submitted": true,
+      "voted": false,
+      "proposal": null,
+      "tally": null,
+      "failure": "TIMEOUT",
+      "can_retry": true,
+      "eligible": true,
+      "goal": "今晚去哪吃"
+    },
+    "code_expires_at": "2026-12-18T17:34:00+08:00",
+    "last_event_seq": 5
+  },
+  "empty": {
+    "room_id": "g1",
+    "goal": "今晚去哪吃",
+    "code": null,
+    "role": "OWNER",
+    "member_count": 4,
+    "server_now": "2026-12-18T17:35:00+08:00",
+    "revision": 6,
+    "current": {
+      "round_id": "r1",
+      "number": 1,
+      "phase": "EMPTY",
+      "config": {
+        "prompt": "我们今晚 18:00 在长沙市示例大学南门集合，优先步行能到的地方。",
+        "notice": "预算按人均填写",
+        "sections": [
+          {
+            "key": "want",
+            "title": "想要的"
+          },
+          {
+            "key": "avoid",
+            "title": "不想要的"
+          },
+          {
+            "key": "extra_1",
+            "title": "预算"
+          }
+        ],
+        "collect_seconds": 300
+      },
+      "prompt_rev": 1,
+      "notice_rev": 1,
+      "eligible_count": 4,
+      "deadline_at": null,
+      "submitted": false,
+      "voted": false,
+      "proposal": null,
+      "tally": null,
+      "failure": null,
+      "can_retry": false,
+      "eligible": true,
+      "goal": "今晚去哪吃"
+    },
+    "code_expires_at": "2026-12-18T17:34:00+08:00",
+    "last_event_seq": 4
+  },
+  "published": {
+    "room_id": "g1",
+    "goal": "今晚去哪吃",
+    "code": null,
+    "role": "OWNER",
+    "member_count": 4,
+    "server_now": "2026-12-18T17:36:00+08:00",
+    "revision": 7,
+    "current": {
+      "round_id": "r1",
+      "number": 1,
+      "phase": "PUBLISHED",
+      "config": {
+        "prompt": "我们今晚 18:00 在长沙市示例大学南门集合，优先步行能到的地方。",
+        "notice": "预算按人均填写",
+        "sections": [
+          {
+            "key": "want",
+            "title": "想要的"
+          },
+          {
+            "key": "avoid",
+            "title": "不想要的"
+          },
+          {
+            "key": "extra_1",
+            "title": "预算"
+          }
+        ],
+        "collect_seconds": 300
+      },
+      "prompt_rev": 1,
+      "notice_rev": 1,
+      "eligible_count": 4,
+      "deadline_at": null,
+      "submitted": true,
+      "voted": false,
+      "proposal": {
+        "title": "去示例食堂二楼吃简餐",
+        "action": "18:00 在示例大学南门集合，步行到二楼简餐区。",
+        "reasons": [
+          "提供清淡热饭和室内座位",
+          "示例套餐和步行估时均在约定范围内"
+        ],
+        "evidence": [
+          {
+            "source": "campus_demo",
+            "fact": "模拟菜单套餐 24 元，模拟步行约 9 分钟",
+            "observed_at": "2026-12-18T17:35:00+08:00"
+          }
+        ],
+        "warnings": [
+          "演示数据，排队情况未知"
+        ],
+        "mode": "DEMO",
+        "conflicts": []
+      },
+      "tally": null,
+      "failure": null,
+      "can_retry": false,
+      "eligible": true,
+      "goal": "今晚去哪吃"
+    },
+    "code_expires_at": "2026-12-18T17:34:00+08:00",
+    "last_event_seq": 5
+  },
+  "voting": {
+    "room_id": "g1",
+    "goal": "今晚去哪吃",
+    "code": null,
+    "role": "OWNER",
+    "member_count": 4,
+    "server_now": "2026-12-18T17:37:00+08:00",
+    "revision": 8,
+    "current": {
+      "round_id": "r1",
+      "number": 1,
+      "phase": "VOTING",
+      "config": {
+        "prompt": "我们今晚 18:00 在长沙市示例大学南门集合，优先步行能到的地方。",
+        "notice": "预算按人均填写",
+        "sections": [
+          {
+            "key": "want",
+            "title": "想要的"
+          },
+          {
+            "key": "avoid",
+            "title": "不想要的"
+          },
+          {
+            "key": "extra_1",
+            "title": "预算"
+          }
+        ],
+        "collect_seconds": 300
+      },
+      "prompt_rev": 1,
+      "notice_rev": 1,
+      "eligible_count": 4,
+      "deadline_at": "2026-12-18T17:38:00+08:00",
+      "submitted": true,
+      "voted": false,
+      "proposal": {
+        "title": "去示例食堂二楼吃简餐",
+        "action": "18:00 在示例大学南门集合，步行到二楼简餐区。",
+        "reasons": [
+          "提供清淡热饭和室内座位",
+          "示例套餐和步行估时均在约定范围内"
+        ],
+        "evidence": [
+          {
+            "source": "campus_demo",
+            "fact": "模拟菜单套餐 24 元，模拟步行约 9 分钟",
+            "observed_at": "2026-12-18T17:35:00+08:00"
+          }
+        ],
+        "warnings": [
+          "演示数据，排队情况未知"
+        ],
+        "mode": "DEMO",
+        "conflicts": []
+      },
+      "tally": null,
+      "failure": null,
+      "can_retry": false,
+      "eligible": true,
+      "goal": "今晚去哪吃"
+    },
+    "code_expires_at": "2026-12-18T17:34:00+08:00",
+    "last_event_seq": 6
+  },
+  "tie": {
+    "room_id": "g1",
+    "goal": "今晚去哪吃",
+    "code": null,
+    "role": "OWNER",
+    "member_count": 4,
+    "server_now": "2026-12-18T17:38:00+08:00",
+    "revision": 9,
+    "current": {
+      "round_id": "r1",
+      "number": 1,
+      "phase": "CLOSED",
+      "config": {
+        "prompt": "我们今晚 18:00 在长沙市示例大学南门集合，优先步行能到的地方。",
+        "notice": "预算按人均填写",
+        "sections": [
+          {
+            "key": "want",
+            "title": "想要的"
+          },
+          {
+            "key": "avoid",
+            "title": "不想要的"
+          },
+          {
+            "key": "extra_1",
+            "title": "预算"
+          }
+        ],
+        "collect_seconds": 300
+      },
+      "prompt_rev": 1,
+      "notice_rev": 1,
+      "eligible_count": 4,
+      "deadline_at": null,
+      "submitted": true,
+      "voted": true,
+      "proposal": {
+        "title": "去示例食堂二楼吃简餐",
+        "action": "18:00 在示例大学南门集合，步行到二楼简餐区。",
+        "reasons": [
+          "提供清淡热饭和室内座位",
+          "示例套餐和步行估时均在约定范围内"
+        ],
+        "evidence": [
+          {
+            "source": "campus_demo",
+            "fact": "模拟菜单套餐 24 元，模拟步行约 9 分钟",
+            "observed_at": "2026-12-18T17:35:00+08:00"
+          }
+        ],
+        "warnings": [
+          "演示数据，排队情况未知"
+        ],
+        "mode": "DEMO",
+        "conflicts": []
+      },
+      "tally": {
+        "yes": 1,
+        "no": 1,
+        "missed": 2,
+        "passed": false
+      },
+      "failure": null,
+      "can_retry": false,
+      "eligible": true,
+      "goal": "今晚去哪吃"
+    },
+    "code_expires_at": "2026-12-18T17:34:00+08:00",
+    "last_event_seq": 7
+  },
+  "pass": {
+    "room_id": "g1",
+    "goal": "今晚去哪吃",
+    "code": null,
+    "role": "OWNER",
+    "member_count": 4,
+    "server_now": "2026-12-18T17:38:00+08:00",
+    "revision": 9,
+    "current": {
+      "round_id": "r1",
+      "number": 1,
+      "phase": "CLOSED",
+      "config": {
+        "prompt": "我们今晚 18:00 在长沙市示例大学南门集合，优先步行能到的地方。",
+        "notice": "预算按人均填写",
+        "sections": [
+          {
+            "key": "want",
+            "title": "想要的"
+          },
+          {
+            "key": "avoid",
+            "title": "不想要的"
+          },
+          {
+            "key": "extra_1",
+            "title": "预算"
+          }
+        ],
+        "collect_seconds": 300
+      },
+      "prompt_rev": 1,
+      "notice_rev": 1,
+      "eligible_count": 4,
+      "deadline_at": null,
+      "submitted": true,
+      "voted": true,
+      "proposal": {
+        "title": "去示例食堂二楼吃简餐",
+        "action": "18:00 在示例大学南门集合，步行到二楼简餐区。",
+        "reasons": [
+          "提供清淡热饭和室内座位",
+          "示例套餐和步行估时均在约定范围内"
+        ],
+        "evidence": [
+          {
+            "source": "campus_demo",
+            "fact": "模拟菜单套餐 24 元，模拟步行约 9 分钟",
+            "observed_at": "2026-12-18T17:35:00+08:00"
+          }
+        ],
+        "warnings": [
+          "演示数据，排队情况未知"
+        ],
+        "mode": "DEMO",
+        "conflicts": []
+      },
+      "tally": {
+        "yes": 2,
+        "no": 1,
+        "missed": 1,
+        "passed": true
+      },
+      "failure": null,
+      "can_retry": false,
+      "eligible": true,
+      "goal": "今晚去哪吃"
+    },
+    "code_expires_at": "2026-12-18T17:34:00+08:00",
+    "last_event_seq": 7
+  },
+  "again": {
+    "room_id": "g1",
+    "goal": "今晚去哪吃",
+    "code": null,
+    "role": "OWNER",
+    "member_count": 4,
+    "server_now": "2026-12-18T17:39:00+08:00",
+    "revision": 10,
+    "current": {
+      "round_id": "r2",
+      "number": 2,
+      "phase": "COLLECTING",
+      "config": {
+        "prompt": "我们今晚 18:00 在长沙市示例大学南门集合，优先步行能到的地方。",
+        "notice": "注明晚饭预算",
+        "sections": [
+          {
+            "key": "budget_r2",
+            "title": "预算"
+          },
+          {
+            "key": "end_time",
+            "title": "最晚结束时间"
+          },
+          {
+            "key": "avoid",
+            "title": "不想要的"
+          }
+        ],
+        "collect_seconds": 300
+      },
+      "prompt_rev": 1,
+      "notice_rev": 2,
+      "eligible_count": 4,
+      "deadline_at": "2026-12-18T17:44:00+08:00",
+      "submitted": false,
+      "voted": false,
+      "proposal": null,
+      "tally": null,
+      "failure": null,
+      "can_retry": false,
+      "eligible": true,
+      "goal": "今晚去哪吃"
+    },
+    "code_expires_at": "2026-12-18T17:34:00+08:00",
+    "last_event_seq": 9
+  }
+}

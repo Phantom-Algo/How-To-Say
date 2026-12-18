@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+package howtosay.agent.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_package = "com.howtosay.agent.v1";
+option java_outer_classname = "DecisionProto";
+
+// I5 仅供业务后端调用。鉴权、截止时间和错误映射见 contracts.md。
+service DecisionService {
+  rpc Decide(DecisionRequest) returns (DecisionResult);
+}
+
+message DecisionRequest {
+  string job_id = 1;  // 1–64 字，单次任务随机 ID
+  string goal = 2;    // 本轮目标，1–500 字
+  string prompt = 3;  // 公开提示词，0–1000 字
+  repeated Section sections = 4;  // 1–10 题
+  repeated Answer answers = 5;    // 1–200 份，去标识并打乱
+  google.protobuf.Timestamp as_of = 6;  // 收集结束时刻，重试沿用
+}
+
+message Section {
+  string key = 1;    // 1–64 字，本轮唯一
+  string title = 2;  // 1–20 字，去掉首尾空白后本轮唯一
+}
+
+message Answer {
+  repeated Entry entries = 1;  // 每道题恰好一项，允许全空
+}
+
+message Entry {
+  string key = 1;
+  string text = 2;  // 0–300 字，未填写为 ""
+}
+
+message DecisionResult {
+  string job_id = 1;  // 必须与请求相同
+  Proposal proposal = 2;
+}
+
+message Proposal {
+  enum Mode {
+    MODE_UNSPECIFIED = 0;  // 禁止公示
+    LIVE = 1;
+    DEGRADED = 2;
+    DEMO = 3;
+  }
+  string title = 1;
+  string action = 2;
+  repeated string reasons = 3;
+  repeated Evidence evidence = 4;
+  repeated string warnings = 5;
+  Mode mode = 6;
+  repeated Conflict conflicts = 7;
+}
+
+message Evidence {
+  string source = 1;  // amap_mcp / open_meteo / group / campus_demo
+  string fact = 2;
+  google.protobuf.Timestamp observed_at = 3;
+}
+
+message Conflict {
+  enum Basis {
+    BASIS_UNSPECIFIED = 0;  // 禁止公示
+    MAJORITY = 1;
+    TIE = 2;
+    FEASIBILITY = 3;
+  }
+  string issue = 1;
+  string chosen = 2;
+  string reason = 3;
+  Basis basis = 4;
+}

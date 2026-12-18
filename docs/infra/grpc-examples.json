@@ -1,0 +1,95 @@
+{
+  "DecisionRequest": {
+    "job_id": "j1",
+    "goal": "今晚去哪吃",
+    "prompt": "我们今晚 18:00 在长沙市示例大学南门集合，优先步行能到的地方。",
+    "sections": [
+      {
+        "key": "want",
+        "title": "想要的"
+      },
+      {
+        "key": "avoid",
+        "title": "不想要的"
+      },
+      {
+        "key": "extra_1",
+        "title": "预算"
+      }
+    ],
+    "answers": [
+      {
+        "entries": [
+          {
+            "key": "want",
+            "text": "室内有座位"
+          },
+          {
+            "key": "avoid",
+            "text": "不去烧烤店"
+          },
+          {
+            "key": "extra_1",
+            "text": ""
+          }
+        ]
+      },
+      {
+        "entries": [
+          {
+            "key": "want",
+            "text": "吃点清淡的"
+          },
+          {
+            "key": "avoid",
+            "text": ""
+          },
+          {
+            "key": "extra_1",
+            "text": "最多 30 元"
+          }
+        ]
+      },
+      {
+        "entries": [
+          {
+            "key": "want",
+            "text": "热饭"
+          },
+          {
+            "key": "avoid",
+            "text": "不走超过 15 分钟"
+          },
+          {
+            "key": "extra_1",
+            "text": ""
+          }
+        ]
+      }
+    ],
+    "as_of": "2026-12-18T17:35:00+08:00"
+  },
+  "DecisionResult": {
+    "job_id": "j1",
+    "proposal": {
+      "title": "去示例食堂二楼吃简餐",
+      "action": "18:00 在示例大学南门集合，步行到二楼简餐区。",
+      "reasons": [
+        "提供清淡热饭和室内座位",
+        "示例套餐和步行估时均在约定范围内"
+      ],
+      "evidence": [
+        {
+          "source": "campus_demo",
+          "fact": "模拟菜单套餐 24 元，模拟步行约 9 分钟",
+          "observed_at": "2026-12-18T17:35:00+08:00"
+        }
+      ],
+      "warnings": [
+        "演示数据，排队情况未知"
+      ],
+      "mode": "DEMO",
+      "conflicts": []
+    }
+  }
+}

@@ -1,0 +1,1368 @@
+openapi: 3.1.0
+info:
+  title: 怎么说 · How To Say
+  version: 1.3.0
+  description: 仅描述 H5 → Spring Boot 的 HTTP 接口。内部 gRPC 见 decision.proto。阶段与跨字段约束见 contracts.md。
+servers:
+- url: /
+security:
+- UserToken: []
+paths:
+  /api/v1/auth/register:
+    post:
+      operationId: register
+      summary: 注册并登录
+      tags:
+      - B · 账号
+      responses:
+        '200':
+          description: Session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      summary: 登录
+      tags:
+      - B · 账号
+      responses:
+        '200':
+          description: Session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+  /api/v1/rooms:
+    post:
+      operationId: createRoom
+      summary: 创建决策房间
+      tags:
+      - B · 房间业务
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoom'
+    get:
+      operationId: myRooms
+      summary: 我的群及本人申请
+      tags:
+      - B · 群与成员
+      responses:
+        '200':
+          description: Directory
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Directory'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/rooms/join:
+    post:
+      operationId: joinRoom
+      summary: 凭有效群码直接加入，退群后再加入也免审
+      tags:
+      - B · 群与成员
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinRoom'
+  /api/v1/rooms/{room_id}:
+    get:
+      operationId: getRoom
+      summary: 读取本人视角的最新状态
+      tags:
+      - B · 房间业务
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+    patch:
+      operationId: updateGoal
+      summary: 群主修改群目标，已发布的问卷仍使用原目标
+      tags:
+      - B · 房间业务
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateGoal'
+  /api/v1/rooms/{room_id}/rounds:
+    post:
+      operationId: startRound
+      summary: 群主发布配置，开启收集
+      tags:
+      - B · 房间业务
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartRound'
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+  /api/v1/rooms/{room_id}/rounds/{round_id}/answers:
+    post:
+      operationId: submitAnswer
+      summary: 本人提交一次
+      tags:
+      - B · 房间业务
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Answer'
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      - name: round_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+  /api/v1/rooms/{room_id}/rounds/{round_id}/end-collection:
+    post:
+      operationId: endCollection
+      summary: 群主提前结束收集
+      tags:
+      - B · 房间业务
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      - name: round_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+  /api/v1/rooms/{room_id}/rounds/{round_id}/retry:
+    post:
+      operationId: retryDecision
+      summary: 群主重试失败的决策
+      tags:
+      - B · 房间业务
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      - name: round_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+  /api/v1/rooms/{room_id}/rounds/{round_id}/vote:
+    post:
+      operationId: startVote
+      summary: 群主开启投票
+      tags:
+      - B · 房间业务
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartVote'
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      - name: round_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+  /api/v1/rooms/{room_id}/rounds/{round_id}/ballots:
+    post:
+      operationId: castVote
+      summary: 本人投票一次
+      tags:
+      - B · 房间业务
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Ballot'
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      - name: round_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+  /api/v1/rooms/{room_id}/rounds/{round_id}/end-vote:
+    post:
+      operationId: endVote
+      summary: 群主提前结束投票
+      tags:
+      - B · 房间业务
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      - name: round_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+  /api/v1/rooms/{room_id}/requests:
+    post:
+      operationId: applyToRoom
+      summary: 按全局群 ID 申请或返回已有群
+      tags:
+      - B · 群与成员
+      responses:
+        '200':
+          description: JoinOutcome
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinOutcome'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: room_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+        in: path
+    get:
+      operationId: listRequests
+      summary: 群主查待审申请
+      tags:
+      - B · 群与成员
+      responses:
+        '200':
+          description: PendingList
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingList'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: room_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+        in: path
+  /api/v1/rooms/{room_id}/requests/{request_id}:
+    post:
+      operationId: reviewRequest
+      summary: 群主通过或拒绝
+      tags:
+      - B · 群与成员
+      responses:
+        '200':
+          description: RequestStatus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestStatus'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Review'
+      parameters:
+      - name: room_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+        in: path
+      - name: request_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+        in: path
+  /api/v1/rooms/{room_id}/leave:
+    post:
+      operationId: leaveRoom
+      summary: 退出，群主操作即解散
+      tags:
+      - B · 群与成员
+      responses:
+        '200':
+          description: Departure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Departure'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: room_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+        in: path
+  /api/v1/rooms/{room_id}/events:
+    get:
+      operationId: listEvents
+      summary: 按序读取群公开消息
+      tags:
+      - B · 群与成员
+      responses:
+        '200':
+          description: Feed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feed'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: room_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+        in: path
+      - name: after
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          default: 0
+        in: query
+  /api/v1/rooms/{room_id}/rounds/{round_id}/previous-answer:
+    get:
+      operationId: previousAnswer
+      summary: 按题目名称读取本人上一轮答案，包含留空项
+      description: 仅返回紧邻上一轮与本轮同名的题目。标题去除首尾空白后精确比较，不要求两轮的 key 相同。
+      tags:
+      - B · 群与成员
+      responses:
+        '200':
+          description: PreviousAnswer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviousAnswer'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: room_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+        in: path
+      - name: round_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+        in: path
+components:
+  securitySchemes:
+    UserToken:
+      type: http
+      scheme: bearer
+  schemas:
+    Credentials:
+      type: object
+      additionalProperties: false
+      required:
+      - username
+      - password
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 24
+          pattern: ^[A-Za-z0-9_一-鿿]+$
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          writeOnly: true
+    Session:
+      type: object
+      additionalProperties: false
+      required:
+      - access_token
+      - user_id
+      - expires_at
+      properties:
+        access_token:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        user_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        expires_at:
+          type: string
+          format: date-time
+    CreateRoom:
+      type: object
+      additionalProperties: false
+      required:
+      - goal
+      properties:
+        goal:
+          type: string
+          minLength: 1
+          maxLength: 500
+          pattern: \S
+          description: 去掉首尾空白后为 1–500 字
+    JoinRoom:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      properties:
+        code:
+          type: string
+          minLength: 6
+          maxLength: 6
+          pattern: ^[0-9]{6}$
+    Section:
+      type: object
+      additionalProperties: false
+      required:
+      - key
+      - title
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        title:
+          type: string
+          minLength: 1
+          maxLength: 20
+          pattern: \S
+    Config:
+      type: object
+      additionalProperties: false
+      required:
+      - prompt
+      - notice
+      - sections
+      - collect_seconds
+      properties:
+        prompt:
+          type: string
+          minLength: 0
+          maxLength: 1000
+        notice:
+          type: string
+          minLength: 0
+          maxLength: 500
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/Section'
+          minItems: 1
+          maxItems: 10
+        collect_seconds:
+          type: integer
+          minimum: 30
+          maximum: 1800
+          default: 300
+    StartRound:
+      type: object
+      additionalProperties: false
+      required:
+      - previous_round_id
+      - config
+      - expected_goal
+      properties:
+        previous_round_id:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 64
+          - type: 'null'
+        config:
+          $ref: '#/components/schemas/Config'
+        expected_goal:
+          type: string
+          minLength: 1
+          maxLength: 500
+          pattern: \S
+          description: 群主在设置问卷时看到的最新群目标。若已改变，先确认再发布。
+    Entry:
+      type: object
+      additionalProperties: false
+      required:
+      - key
+      - text
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        text:
+          type: string
+          minLength: 0
+          maxLength: 300
+    Answer:
+      type: object
+      additionalProperties: false
+      required:
+      - entries
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+          minItems: 1
+          maxItems: 10
+    StartVote:
+      type: object
+      additionalProperties: false
+      required:
+      - vote_seconds
+      properties:
+        vote_seconds:
+          type: integer
+          minimum: 30
+          maximum: 1800
+          default: 60
+    Ballot:
+      type: object
+      additionalProperties: false
+      required:
+      - choice
+      properties:
+        choice:
+          type: string
+          enum:
+          - 'YES'
+          - 'NO'
+    Tally:
+      type: object
+      additionalProperties: false
+      required:
+      - 'yes'
+      - 'no'
+      - missed
+      - passed
+      properties:
+        'yes':
+          type: integer
+          minimum: 0
+          maximum: 200
+        'no':
+          type: integer
+          minimum: 0
+          maximum: 200
+        missed:
+          type: integer
+          minimum: 0
+          maximum: 200
+        passed:
+          type: boolean
+    Evidence:
+      type: object
+      additionalProperties: false
+      required:
+      - source
+      - fact
+      - observed_at
+      properties:
+        source:
+          type: string
+          enum:
+          - amap_mcp
+          - open_meteo
+          - campus_demo
+          - group
+        fact:
+          type: string
+          minLength: 1
+          maxLength: 120
+        observed_at:
+          type: string
+          format: date-time
+    Proposal:
+      type: object
+      additionalProperties: false
+      required:
+      - title
+      - action
+      - reasons
+      - evidence
+      - warnings
+      - mode
+      - conflicts
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
+        action:
+          type: string
+          minLength: 1
+          maxLength: 250
+        reasons:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 120
+          minItems: 1
+          maxItems: 4
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+          minItems: 1
+          maxItems: 6
+        warnings:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 150
+          minItems: 0
+          maxItems: 6
+        mode:
+          type: string
+          enum:
+          - LIVE
+          - DEGRADED
+          - DEMO
+        conflicts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conflict'
+    Round:
+      type: object
+      additionalProperties: false
+      required:
+      - round_id
+      - number
+      - phase
+      - config
+      - prompt_rev
+      - notice_rev
+      - eligible_count
+      - deadline_at
+      - submitted
+      - voted
+      - proposal
+      - tally
+      - failure
+      - can_retry
+      - eligible
+      - goal
+      properties:
+        round_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        number:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        phase:
+          type: string
+          enum:
+          - COLLECTING
+          - DECIDING
+          - PUBLISHED
+          - VOTING
+          - CLOSED
+          - EMPTY
+          - FAILED
+        config:
+          $ref: '#/components/schemas/Config'
+        prompt_rev:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        notice_rev:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        eligible_count:
+          type: integer
+          minimum: 3
+          maximum: 200
+        deadline_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        submitted:
+          type: boolean
+        voted:
+          type: boolean
+        proposal:
+          anyOf:
+          - $ref: '#/components/schemas/Proposal'
+          - type: 'null'
+        tally:
+          anyOf:
+          - $ref: '#/components/schemas/Tally'
+          - type: 'null'
+        failure:
+          anyOf:
+          - type: string
+            enum:
+            - UPSTREAM
+            - INVALID_RESULT
+            - TIMEOUT
+          - type: 'null'
+        can_retry:
+          type: boolean
+        eligible:
+          type: boolean
+        goal:
+          type: string
+          minLength: 1
+          maxLength: 500
+          pattern: \S
+          description: 去掉首尾空白后为 1–500 字
+    Room:
+      type: object
+      additionalProperties: false
+      required:
+      - room_id
+      - goal
+      - code
+      - role
+      - member_count
+      - server_now
+      - revision
+      - current
+      - code_expires_at
+      - last_event_seq
+      properties:
+        room_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        goal:
+          type: string
+          minLength: 1
+          maxLength: 500
+          pattern: \S
+          description: 去掉首尾空白后为 1–500 字
+        code:
+          anyOf:
+          - type: string
+            minLength: 6
+            maxLength: 6
+            pattern: ^[0-9]{6}$
+          - type: 'null'
+        role:
+          type: string
+          enum:
+          - OWNER
+          - MEMBER
+        member_count:
+          type: integer
+          minimum: 1
+          maximum: 200
+        server_now:
+          type: string
+          format: date-time
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        current:
+          anyOf:
+          - $ref: '#/components/schemas/Round'
+          - type: 'null'
+        code_expires_at:
+          type: string
+          format: date-time
+        last_event_seq:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+          enum:
+          - UNAUTHORIZED
+          - FORBIDDEN
+          - NOT_FOUND
+          - USERNAME_TAKEN
+          - ROOM_FULL
+          - TOO_FEW_MEMBERS
+          - STALE_ROUND
+          - BAD_PHASE
+          - DEADLINE_PASSED
+          - ALREADY_SUBMITTED
+          - ALREADY_VOTED
+          - INVALID_INPUT
+          - RATE_LIMITED
+          - UPSTREAM
+          - INVALID_RESULT
+          - TIMEOUT
+          - INTERNAL
+          - CODE_EXPIRED
+          - REQUEST_RESOLVED
+          - DISSOLVED
+          - NOT_ELIGIBLE
+          - GOAL_CHANGED
+        message:
+          type: string
+          minLength: 1
+          maxLength: 160
+        field:
+          type: string
+          description: 出错字段，例如 config.sections[2].title。非字段错误可省略。
+    Conflict:
+      type: object
+      additionalProperties: false
+      required:
+      - issue
+      - chosen
+      - reason
+      - basis
+      properties:
+        issue:
+          type: string
+          minLength: 1
+          maxLength: 120
+        chosen:
+          type: string
+          minLength: 1
+          maxLength: 120
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        basis:
+          type: string
+          enum:
+          - MAJORITY
+          - TIE
+          - FEASIBILITY
+    RequestStatus:
+      type: object
+      additionalProperties: false
+      required:
+      - room_id
+      - request_id
+      - status
+      properties:
+        room_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+    JoinOutcome:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - state
+        - room
+        properties:
+          state:
+            type: string
+            enum:
+            - JOINED
+          room:
+            $ref: '#/components/schemas/Room'
+      - type: object
+        additionalProperties: false
+        required:
+        - state
+        - application
+        properties:
+          state:
+            type: string
+            enum:
+            - PENDING
+          application:
+            $ref: '#/components/schemas/RequestStatus'
+    Directory:
+      type: object
+      additionalProperties: false
+      required:
+      - rooms
+      - applications
+      properties:
+        rooms:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - room_id
+            - goal
+            - role
+            - phase
+            properties:
+              room_id:
+                type: string
+                minLength: 1
+                maxLength: 64
+              goal:
+                type: string
+                minLength: 1
+                maxLength: 500
+                pattern: \S
+                description: 去掉首尾空白后为 1–500 字
+              role:
+                type: string
+                enum:
+                - OWNER
+                - MEMBER
+              phase:
+                anyOf:
+                - type: string
+                  enum:
+                  - COLLECTING
+                  - DECIDING
+                  - PUBLISHED
+                  - VOTING
+                  - CLOSED
+                  - EMPTY
+                  - FAILED
+                - type: 'null'
+        applications:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestStatus'
+    PendingList:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - request_id
+            - username
+            - created_at
+            properties:
+              request_id:
+                type: string
+                minLength: 1
+                maxLength: 64
+              username:
+                type: string
+                minLength: 1
+                maxLength: 24
+              created_at:
+                type: string
+                format: date-time
+    Review:
+      type: object
+      additionalProperties: false
+      required:
+      - action
+      properties:
+        action:
+          type: string
+          enum:
+          - APPROVE
+          - REJECT
+    Departure:
+      type: object
+      additionalProperties: false
+      required:
+      - state
+      properties:
+        state:
+          type: string
+          enum:
+          - LEFT
+          - DISSOLVED
+    PreviousAnswer:
+      description: 按本轮题序返回匹配项。无可用条目时 source_round_id 为 null，entries 为空数组。
+      type: object
+      additionalProperties: false
+      required:
+      - source_round_id
+      - entries
+      properties:
+        source_round_id:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 64
+          - type: 'null'
+        entries:
+          description: 每项的 key 属于本轮。text 为空字符串表示上轮该题留空，仍显示按钮。未匹配的题目不返回条目。
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+          maxItems: 10
+    Event:
+      type: object
+      additionalProperties: false
+      required:
+      - seq
+      - round_id
+      - kind
+      - created_at
+      - text
+      - proposal
+      - tally
+      properties:
+        seq:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        round_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        kind:
+          type: string
+          enum:
+          - PROMPT
+          - NOTICE
+          - COLLECTING
+          - PUBLISHED
+          - VOTING
+          - CLOSED
+          - EMPTY
+          - FAILED
+          - DECIDING
+        created_at:
+          type: string
+          format: date-time
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1200
+        proposal:
+          anyOf:
+          - $ref: '#/components/schemas/Proposal'
+          - type: 'null'
+        tally:
+          anyOf:
+          - $ref: '#/components/schemas/Tally'
+          - type: 'null'
+    Feed:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - next_after
+      - has_more
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+          maxItems: 50
+        next_after:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        has_more:
+          type: boolean
+    UpdateGoal:
+      type: object
+      additionalProperties: false
+      required:
+      - goal
+      properties:
+        goal:
+          type: string
+          minLength: 1
+          maxLength: 500
+          pattern: \S
+          description: 去掉首尾空白后为 1–500 字

@@ -1,0 +1,116 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="drawio" version="31.4.5">
+  <diagram name="房间决策流程" id="room-flow">
+    <mxGraphModel pageWidth="1340" pageHeight="1290" background="#FFFFFF" grid="1" gridSize="10">
+      <root>
+        <mxCell id="0" />
+        <mxCell parent="0" id="1" />
+        <mxCell parent="1" id="2" value="&lt;b&gt;怎么说　/　一次小组决策&lt;/b&gt;" style="text;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#213F60;fontSize=30;html=1;fontFamily=Helvetica;" vertex="1">
+          <mxGeometry x="30" y="10" width="1230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="3" value="&lt;b style=&quot;color:#376CB5&quot;&gt;群主操作&lt;/b&gt;　　 &lt;b style=&quot;color:#167868&quot;&gt;全员参与（含群主）&lt;/b&gt;　　 &lt;b style=&quot;color:#7857A7&quot;&gt;系统处理&lt;/b&gt;　　 两个限时阶段均可由群主提前结束，未提交内容作废。" style="text;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#213F60;fontSize=18;html=1;fontFamily=Helvetica;" vertex="1">
+          <mxGeometry x="30" y="70" width="1210" height="30" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="4" value="&lt;b&gt;创建或进入永久群&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot;&gt;5 分钟内凭群码免审 · 凭群 ID 申请需审核&lt;/font&gt;" style="rounded=1;arcSize=12;fillColor=#E3F6F1;strokeColor=#167868;strokeWidth=2;align=center;verticalAlign=middle;fontColor=#1B3451;fontSize=20;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1">
+          <mxGeometry x="350" y="130" width="400" height="70" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="5" value="&lt;b&gt;群主开始收集意见（3–200 人）&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot;&gt;确定本轮目标与名单 · 发布 1–10 个问题&lt;/font&gt;" style="rounded=1;arcSize=12;fillColor=#EAF2FF;strokeColor=#376CB5;strokeWidth=2;align=center;verticalAlign=middle;fontColor=#1B3451;fontSize=20;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1">
+          <mxGeometry x="350" y="260" width="400" height="80" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="6" value="&lt;b&gt;逐题选填，匿名提交（默认 5 分钟）&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot;&gt;同名题可点「使用上一轮答案」，包括空白答案&lt;/font&gt;" style="rounded=1;arcSize=12;fillColor=#E3F6F1;strokeColor=#167868;strokeWidth=2;align=center;verticalAlign=middle;fontColor=#1B3451;fontSize=20;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1">
+          <mxGeometry x="350" y="410" width="400" height="80" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="7" value="&lt;b&gt;有人提交吗？&lt;/b&gt;" style="rhombus;fillColor=#FFF5DA;strokeColor=#BC892F;strokeWidth=2;align=center;verticalAlign=middle;fontColor=#1B3451;fontSize=20;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1">
+          <mxGeometry x="410" y="550" width="280" height="110" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="8" value="&lt;b&gt;按多数意见生成一项提案&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot;&gt;汇总偏好，按需查证地点、步行与天气&lt;/font&gt;" style="rounded=1;arcSize=12;fillColor=#F2EDFD;strokeColor=#7857A7;strokeWidth=2;align=center;verticalAlign=middle;fontColor=#1B3451;fontSize=20;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1">
+          <mxGeometry x="350" y="720" width="400" height="80" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="9" value="&lt;b&gt;公示提案与依据&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot;&gt;在群内说明分歧、选择和待确认事项&lt;/font&gt;" style="rounded=1;arcSize=12;fillColor=#F2EDFD;strokeColor=#7857A7;strokeWidth=2;align=center;verticalAlign=middle;fontColor=#1B3451;fontSize=20;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1">
+          <mxGeometry x="350" y="870" width="400" height="80" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="10" value="&lt;b&gt;限时匿名表决&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot;&gt;本轮成员每人一票 · 默认 60 秒&lt;/font&gt;" style="rounded=1;arcSize=12;fillColor=#E3F6F1;strokeColor=#167868;strokeWidth=2;align=center;verticalAlign=middle;fontColor=#1B3451;fontSize=20;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1">
+          <mxGeometry x="350" y="1020" width="400" height="80" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="11" value="&lt;b&gt;公布表决结果&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot;&gt;赞成多于反对才通过，平票不通过&lt;/font&gt;" style="rounded=1;arcSize=12;fillColor=#F2EDFD;strokeColor=#7857A7;strokeWidth=2;align=center;verticalAlign=middle;fontColor=#1B3451;fontSize=20;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1">
+          <mxGeometry x="350" y="1170" width="400" height="80" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="12" value="&lt;b&gt;无人提交&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot;&gt;不生成提案&lt;/font&gt;" style="rounded=1;arcSize=12;fillColor=#FDEDEA;strokeColor=#B65443;strokeWidth=2;align=center;verticalAlign=middle;fontColor=#1B3451;fontSize=20;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1">
+          <mxGeometry x="930" y="570" width="320" height="70" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="13" value="&lt;b&gt;临时故障&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot;&gt;可恢复的故障允许重试一次&lt;/font&gt;" style="rounded=1;arcSize=12;fillColor=#FDEDEA;strokeColor=#B65443;strokeWidth=2;align=center;verticalAlign=middle;fontColor=#1B3451;fontSize=20;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1">
+          <mxGeometry x="930" y="720" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="14" value="&lt;b&gt;重新收集&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot;&gt;沿用配置，可修改后再开始&lt;/font&gt;" style="rounded=1;arcSize=12;fillColor=#EAF2FF;strokeColor=#376CB5;strokeWidth=2;align=center;verticalAlign=middle;fontColor=#1B3451;fontSize=20;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1">
+          <mxGeometry x="930" y="260" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="15" value="&lt;b&gt;保留群与本轮结果&lt;/b&gt;" style="ellipse;fillColor=#F3F6FA;strokeColor=#718498;strokeWidth=2;align=center;verticalAlign=middle;fontColor=#1B3451;fontSize=20;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1">
+          <mxGeometry x="930" y="1170" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="16" value="" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="4" target="5">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="17" value="" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="5" target="6">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="18" value="收集结束" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="6" target="7">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="19" value="有" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="7" target="8">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="20" value="无" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="7" target="12">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="21" value="成功" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="8" target="9">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="22" value="失败" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=1;exitY=0.25;entryX=0;entryY=0.25;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="8" target="13">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="23" value="重试" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=0;exitY=0.75;entryX=1;entryY=0.75;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="13" target="8">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="24" value="群主发起投票" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="9" target="10">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="25" value="投票结束" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="10" target="11">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="26" value="结束本轮" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="11" target="15">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="27" value="投票后再来一轮" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=0;exitY=0.5;entryX=0;entryY=0.25;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="11" target="5">
+          <mxGeometry relative="1" x="0" as="geometry">
+            <Array as="points">
+              <mxPoint x="100" y="1210" />
+              <mxPoint x="100" y="280" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell parent="1" id="28" value="跳过投票再来一轮" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=0;exitY=0.5;entryX=0;entryY=0.75;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="9" target="5">
+          <mxGeometry relative="1" x="0.26" as="geometry">
+            <Array as="points">
+              <mxPoint x="220" y="910" />
+              <mxPoint x="220" y="320" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell parent="1" id="29" value="重新收集" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=1;exitY=0.5;entryX=1;entryY=0.5;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="13" target="14">
+          <mxGeometry relative="1" x="0" as="geometry">
+            <Array as="points">
+              <mxPoint x="1300" y="760" />
+              <mxPoint x="1300" y="300" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell parent="1" id="30" value="开启新一轮" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=0.5;exitY=0;entryX=0.5;entryY=1;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="12" target="14">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell parent="1" id="31" value="沿用设置" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;jettySize=auto;exitX=0;exitY=0.5;entryX=1;entryY=0.5;fontSize=16;fontColor=#253D56;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#607995;endArrow=block;endFill=1;html=1;fontFamily=Helvetica;" edge="1" source="14" target="5">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

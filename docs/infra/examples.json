@@ -1,0 +1,153 @@
+{
+  "StartRound": {
+    "previous_round_id": null,
+    "config": {
+      "prompt": "我们今晚 18:00 在长沙市示例大学南门集合，优先步行能到的地方。",
+      "notice": "预算按人均填写",
+      "sections": [
+        {
+          "key": "want",
+          "title": "想要的"
+        },
+        {
+          "key": "avoid",
+          "title": "不想要的"
+        },
+        {
+          "key": "extra_1",
+          "title": "预算"
+        }
+      ],
+      "collect_seconds": 300
+    },
+    "expected_goal": "今晚去哪吃"
+  },
+  "Answer": {
+    "entries": [
+      {
+        "key": "want",
+        "text": "吃点清淡的"
+      },
+      {
+        "key": "avoid",
+        "text": ""
+      },
+      {
+        "key": "extra_1",
+        "text": "最多 30 元"
+      }
+    ]
+  },
+  "StartVote": {
+    "vote_seconds": 60
+  },
+  "Ballot": {
+    "choice": "YES"
+  },
+  "Error": {
+    "code": "INVALID_INPUT",
+    "field": "config.sections[2].title",
+    "message": "与第 1 个问题重名，请修改标题。"
+  },
+  "JoinOutcome": {
+    "state": "PENDING",
+    "application": {
+      "room_id": "g1",
+      "request_id": "req1",
+      "status": "PENDING"
+    }
+  },
+  "PreviousAnswer": {
+    "source_round_id": "r1",
+    "entries": [
+      {
+        "key": "budget_r2",
+        "text": "最多 30 元"
+      },
+      {
+        "key": "avoid",
+        "text": ""
+      }
+    ]
+  },
+  "Feed": {
+    "items": [
+      {
+        "seq": 8,
+        "round_id": "r2",
+        "kind": "NOTICE",
+        "created_at": "2026-12-18T17:39:00+08:00",
+        "text": "群主更新了公告：注明晚饭预算",
+        "proposal": null,
+        "tally": null
+      },
+      {
+        "seq": 9,
+        "round_id": "r2",
+        "kind": "COLLECTING",
+        "created_at": "2026-12-18T17:39:00+08:00",
+        "text": "第 2 轮开始收集意见 · 今晚去哪吃",
+        "proposal": null,
+        "tally": null
+      }
+    ],
+    "next_after": 9,
+    "has_more": false
+  },
+  "Conflict": {
+    "issue": "希望 20:00 前回宿舍与希望玩到 23:00 的安排冲突",
+    "chosen": "集体活动到 23:00",
+    "reason": "多数人支持晚结束，早归者可先行离场",
+    "basis": "MAJORITY"
+  },
+  "UpdateGoal": {
+    "goal": "周末一起去哪玩？"
+  },
+  "Room": {
+    "room_id": "g1",
+    "goal": "周末一起去哪玩？",
+    "code": "042391",
+    "role": "OWNER",
+    "member_count": 4,
+    "server_now": "2026-12-18T17:30:00+08:00",
+    "revision": 6,
+    "current": {
+      "round_id": "r1",
+      "number": 1,
+      "phase": "COLLECTING",
+      "config": {
+        "prompt": "我们今晚 18:00 在长沙市示例大学南门集合，优先步行能到的地方。",
+        "notice": "预算按人均填写",
+        "sections": [
+          {
+            "key": "want",
+            "title": "想要的"
+          },
+          {
+            "key": "avoid",
+            "title": "不想要的"
+          },
+          {
+            "key": "extra_1",
+            "title": "预算"
+          }
+        ],
+        "collect_seconds": 300
+      },
+      "prompt_rev": 1,
+      "notice_rev": 1,
+      "eligible_count": 4,
+      "deadline_at": "2026-12-18T17:35:00+08:00",
+      "submitted": false,
+      "voted": false,
+      "proposal": null,
+      "tally": null,
+      "failure": null,
+      "can_retry": false,
+      "eligible": true,
+      "goal": "今晚去哪吃"
+    },
+    "code_expires_at": "2026-12-18T17:34:00+08:00",
+    "last_event_seq": 3
+  }
+}
