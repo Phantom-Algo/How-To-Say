@@ -64,6 +64,14 @@ public class RoundConverter {
                 Boolean.TRUE.equals(row.submitted), Boolean.TRUE.equals(row.voted));
     }
 
+    public String writeTally(Tally tally) {
+        try {
+            return json.writeValueAsString(tally);
+        } catch (JsonProcessingException error) {
+            throw new IllegalStateException("invalid tally", error);
+        }
+    }
+
     public String writeConfig(String prompt, String notice, Questionnaire questionnaire, int collectSeconds) {
         try {
             var sections = questionnaire.sections().stream()

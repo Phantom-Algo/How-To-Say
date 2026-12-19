@@ -11,4 +11,6 @@ public interface RoundWorkRepository {
     void insert(RoundInsert insert);
     void updatePhase(String roundId, PhaseEnum phase);
     void updateClosed(String roundId, PhaseEnum phase, Instant collectionClosedAt, String activeJobId);
+    void startVote(String roundId, Instant deadlineAt);
+    void settleVote(String roundId, Instant closedAt, String tallyJson);
 }

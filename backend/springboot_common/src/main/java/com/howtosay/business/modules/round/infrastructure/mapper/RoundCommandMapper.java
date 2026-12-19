@@ -1,5 +1,6 @@
 package com.howtosay.business.modules.round.infrastructure.mapper;
 
+import com.howtosay.business.modules.round.infrastructure.dataobject.AnswerReuseDO;
 import com.howtosay.business.modules.round.infrastructure.dataobject.RoundDO;
 import com.howtosay.business.modules.round.infrastructure.dataobject.RoundMemberDO;
 import java.time.LocalDateTime;
@@ -29,6 +30,14 @@ public interface RoundCommandMapper {
                      @Param("collectionClosedAt") LocalDateTime collectionClosedAt,
                      @Param("activeJobId") String activeJobId);
 
+    @Update("UPDATE rounds SET phase = 'VOTING', deadline_at = #{deadlineAt} WHERE id = #{roundId}")
+    int startVote(@Param("roundId") String roundId, @Param("deadlineAt") LocalDateTime deadlineAt);
+
+    @Update("UPDATE rounds SET phase = 'CLOSED', closed_at = #{closedAt}, tally_json = #{tallyJson} "
+            + "WHERE id = #{roundId}")
+    int settleVote(@Param("roundId") String roundId, @Param("closedAt") LocalDateTime closedAt,
+                   @Param("tallyJson") String tallyJson);
+
     @Insert("INSERT INTO round_members(round_id, user_id, membership_epoch, submitted, voted) "
             + "SELECT #{roundId}, user_id, membership_epoch, FALSE, FALSE FROM room_members "
             + "WHERE room_id = #{roomId} AND left_at IS NULL")
@@ -45,6 +54,20 @@ public interface RoundCommandMapper {
     int markSubmitted(@Param("roundId") String roundId, @Param("userId") String userId,
                       @Param("membershipEpoch") long membershipEpoch);
 
+    @Update("UPDATE round_members SET voted = TRUE WHERE round_id = #{roundId} AND user_id = #{userId} "
+            + "AND membership_epoch = #{membershipEpoch} AND voted = FALSE")
+    int markVoted(@Param("roundId") String roundId, @Param("userId") String userId,
+                  @Param("membershipEpoch") long membershipEpoch);
+
+    @Insert("INSERT INTO ballots(id, round_id, choice) VALUES(#{id}, #{roundId}, #{choice})")
+    int insertBallot(@Param("id") String id, @Param("roundId") String roundId, @Param("choice") String choice);
+
+    @Select("SELECT COUNT(*) FROM ballots WHERE round_id = #{roundId} AND choice = #{choice}")
+    int countBallot(@Param("roundId") String roundId, @Param("choice") String choice);
+
+    @Delete("DELETE FROM ballots WHERE round_id = #{roundId}")
+    int deleteBallots(@Param("roundId") String roundId);
+
     @Insert("INSERT INTO answers(id, round_id, entries_json) VALUES(#{id}, #{roundId}, #{entriesJson})")
     int insertAnswer(@Param("id") String id, @Param("roundId") String roundId,
                      @Param("entriesJson") String entriesJson);
@@ -54,6 +77,12 @@ public interface RoundCommandMapper {
     int insertReuse(@Param("roomId") String roomId, @Param("userId") String userId,
                     @Param("membershipEpoch") long membershipEpoch,
                     @Param("sourceRoundId") String sourceRoundId, @Param("ciphertext") byte[] ciphertext);
+
+    @Select("SELECT ciphertext FROM answer_reuse WHERE room_id = #{roomId} AND user_id = #{userId} "
+            + "AND membership_epoch = #{membershipEpoch} AND source_round_id = #{sourceRoundId}")
+    AnswerReuseDO selectReuseCiphertext(@Param("roomId") String roomId, @Param("userId") String userId,
+                                        @Param("membershipEpoch") long membershipEpoch,
+                                        @Param("sourceRoundId") String sourceRoundId);
 
     @Delete("DELETE FROM answer_reuse WHERE room_id = #{roomId} AND user_id = #{userId} "
             + "AND membership_epoch = #{membershipEpoch} AND source_round_id <> #{keepRoundId}")

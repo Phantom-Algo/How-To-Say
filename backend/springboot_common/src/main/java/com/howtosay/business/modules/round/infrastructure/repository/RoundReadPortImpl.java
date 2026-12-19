@@ -24,6 +24,11 @@ public class RoundReadPortImpl implements RoundReadPort {
     }
 
     @Override
+    public Optional<RoundSnapshot> findByRoomAndNumber(String roomId, int number) {
+        return Optional.ofNullable(converter.toSnapshot(rounds.selectByRoomAndNumber(roomId, number)));
+    }
+
+    @Override
     public Optional<RoundMemberRecord> findMember(String roundId, String userId) {
         return Optional.ofNullable(converter.toMember(rounds.selectMember(roundId, userId)));
     }

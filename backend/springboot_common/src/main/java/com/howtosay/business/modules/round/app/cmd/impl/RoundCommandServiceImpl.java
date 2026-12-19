@@ -18,12 +18,14 @@ import com.howtosay.business.modules.room.enums.EventKindEnum;
 import com.howtosay.business.modules.round.app.cmd.RoundCommandService;
 import com.howtosay.business.modules.round.domain.repository.AnswerRepository;
 import com.howtosay.business.modules.round.domain.repository.AnswerReuseRepository;
+import com.howtosay.business.modules.round.domain.repository.BallotRepository;
 import com.howtosay.business.modules.round.domain.repository.RoundRosterRepository;
 import com.howtosay.business.modules.round.domain.repository.RoundWorkRepository;
 import com.howtosay.business.modules.round.domain.value.Questionnaire;
 import com.howtosay.business.modules.round.domain.value.RoundInsert;
 import com.howtosay.business.modules.round.domain.value.RoundMemberRecord;
 import com.howtosay.business.modules.round.domain.value.RoundSnapshot;
+import com.howtosay.business.modules.round.domain.value.Tally;
 import com.howtosay.business.modules.round.dto.cmd.RoundCommand;
 import com.howtosay.business.modules.round.dto.cmd.StartRoundCommand;
 import com.howtosay.business.modules.round.enums.ChoiceEnum;
@@ -49,19 +51,21 @@ public class RoundCommandServiceImpl implements RoundCommandService {
     private final RoundRosterRepository roster;
     private final AnswerRepository answers;
     private final AnswerReuseRepository answerReuse;
+    private final BallotRepository ballots;
     private final DecisionJobPort decisionJobs;
     private final AnswerReuseCipher reuseCipher;
     private final RoundConverter roundConverter;
     private final DatabaseClock clock;
     private final ObjectMapper json;
     private final TransactionTemplate submissions;
+    private final TransactionTemplate votes;
 
     public RoundCommandServiceImpl(RoomRepository rooms, RoomMemberRepository members,
                                    RoomEventRepository events, RoundWorkRepository roundWork,
                                    RoundRosterRepository roster, AnswerRepository answers,
-                                   AnswerReuseRepository answerReuse, DecisionJobPort decisionJobs,
-                                   AnswerReuseCipher reuseCipher, RoundConverter roundConverter,
-                                   DatabaseClock clock, ObjectMapper json,
+                                   AnswerReuseRepository answerReuse, BallotRepository ballots,
+                                   DecisionJobPort decisionJobs, AnswerReuseCipher reuseCipher,
+                                   RoundConverter roundConverter, DatabaseClock clock, ObjectMapper json,
                                    PlatformTransactionManager transactionManager) {
         this.rooms = rooms;
         this.members = members;
@@ -70,12 +74,14 @@ public class RoundCommandServiceImpl implements RoundCommandService {
         this.roster = roster;
         this.answers = answers;
         this.answerReuse = answerReuse;
+        this.ballots = ballots;
         this.decisionJobs = decisionJobs;
         this.reuseCipher = reuseCipher;
         this.roundConverter = roundConverter;
         this.clock = clock;
         this.json = json;
         this.submissions = new TransactionTemplate(transactionManager);
+        this.votes = new TransactionTemplate(transactionManager);
     }
 
     @Override
@@ -215,10 +221,115 @@ public class RoundCommandServiceImpl implements RoundCommandService {
         Optional<RoundSnapshot> roundFound = roundWork.lockById(roomId, roundId);
         if (roundFound.isEmpty()) return;
         RoundSnapshot round = roundFound.get();
-        if (round.phase() != PhaseEnum.COLLECTING) return;
         Instant now = clock.now();
-        if (round.deadlineAt() != null && now.isBefore(round.deadlineAt())) return;
-        closeCollection(room, round, now);
+        if (round.phase() == PhaseEnum.COLLECTING) {
+            if (round.deadlineAt() != null && now.isBefore(round.deadlineAt())) return;
+            closeCollection(room, round, now);
+            return;
+        }
+        if (round.phase() == PhaseEnum.VOTING) {
+            if (round.deadlineAt() != null && now.isBefore(round.deadlineAt())) return;
+            settleVote(room, round, now);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void startVote(RoundCommand command, int voteSeconds) {
+        Room room = lockRoom(command.roomId());
+        if (!command.userId().equals(room.ownerId())) {
+            throw new BusinessException(ErrorCodeEnum.FORBIDDEN);
+        }
+        if (!command.roundId().equals(room.currentRoundId())) {
+            throw new BusinessException(ErrorCodeEnum.STALE_ROUND);
+        }
+        RoundSnapshot round = roundWork.lockById(room.roomId(), command.roundId())
+                .orElseThrow(() -> new BusinessException(ErrorCodeEnum.NOT_FOUND));
+        if (round.phase() != PhaseEnum.PUBLISHED) {
+            throw new BusinessException(ErrorCodeEnum.BAD_PHASE);
+        }
+        if (round.proposal() == null) {
+            throw new BusinessException(ErrorCodeEnum.BAD_PHASE);
+        }
+        if (voteSeconds < 30 || voteSeconds > 1800) {
+            throw new BusinessException(ErrorCodeEnum.INVALID_INPUT, "vote_seconds", "表决时长须在 30 秒至 30 分钟之间");
+        }
+        Instant now = clock.now();
+        roundWork.startVote(round.roundId(), now.plusSeconds(voteSeconds));
+        appendEvent(room.roomId(), round.roundId(), EventKindEnum.VOTING, "群主发起了表决", now, null, null);
+        rooms.bumpRevision(room.roomId());
+    }
+
+    @Override
+    public void castVote(RoundCommand command, ChoiceEnum choice) {
+        CastOutcome outcome = votes.execute(status -> castVoteTx(command, choice));
+        if (outcome == CastOutcome.LATE) {
+            throw new BusinessException(ErrorCodeEnum.DEADLINE_PASSED);
+        }
+    }
+
+    private CastOutcome castVoteTx(RoundCommand command, ChoiceEnum choice) {
+        Room room = lockRoom(command.roomId());
+        if (!command.roundId().equals(room.currentRoundId())) {
+            throw new BusinessException(ErrorCodeEnum.STALE_ROUND);
+        }
+        RoundSnapshot round = roundWork.lockById(room.roomId(), command.roundId())
+                .orElseThrow(() -> new BusinessException(ErrorCodeEnum.NOT_FOUND));
+        if (round.phase() != PhaseEnum.VOTING) {
+            throw new BusinessException(ErrorCodeEnum.BAD_PHASE);
+        }
+        Instant now = clock.now();
+        if (round.deadlineAt() == null || !now.isBefore(round.deadlineAt())) {
+            settleVote(room, round, now);
+            return CastOutcome.LATE;
+        }
+        RoomMember member = members.find(room.roomId(), command.userId())
+                .filter(found -> found.leftAt() == null)
+                .orElseThrow(() -> new BusinessException(ErrorCodeEnum.FORBIDDEN));
+        RoundMemberRecord state = roster.findMember(round.roundId(), command.userId())
+                .filter(found -> found.membershipEpoch() == member.membershipEpoch())
+                .orElseThrow(() -> new BusinessException(ErrorCodeEnum.NOT_ELIGIBLE));
+        if (state.voted()) {
+            throw new BusinessException(ErrorCodeEnum.ALREADY_VOTED);
+        }
+        if (choice == null) {
+            throw new BusinessException(ErrorCodeEnum.INVALID_INPUT, "choice", "请选择赞成或反对");
+        }
+        if (!roster.markVoted(round.roundId(), command.userId(), member.membershipEpoch())) {
+            throw new BusinessException(ErrorCodeEnum.ALREADY_VOTED);
+        }
+        ballots.insert(IdUtils.newId(), round.roundId(), choice);
+        return CastOutcome.OK;
+    }
+
+    @Override
+    @Transactional
+    public void endVote(RoundCommand command) {
+        Room room = lockRoom(command.roomId());
+        if (!command.userId().equals(room.ownerId())) {
+            throw new BusinessException(ErrorCodeEnum.FORBIDDEN);
+        }
+        if (!command.roundId().equals(room.currentRoundId())) {
+            throw new BusinessException(ErrorCodeEnum.STALE_ROUND);
+        }
+        RoundSnapshot round = roundWork.lockById(room.roomId(), command.roundId())
+                .orElseThrow(() -> new BusinessException(ErrorCodeEnum.NOT_FOUND));
+        if (round.phase() != PhaseEnum.VOTING) {
+            throw new BusinessException(ErrorCodeEnum.BAD_PHASE);
+        }
+        settleVote(room, round, clock.now());
+    }
+
+    private void settleVote(Room room, RoundSnapshot round, Instant now) {
+        int yes = ballots.count(round.roundId(), ChoiceEnum.YES);
+        int no = ballots.count(round.roundId(), ChoiceEnum.NO);
+        Tally tally = Tally.settle(round.eligibleCount(), yes, no);
+        String tallyJson = roundConverter.writeTally(tally);
+        roundWork.settleVote(round.roundId(), now, tallyJson);
+        appendEvent(room.roomId(), round.roundId(), EventKindEnum.CLOSED,
+                tally.passed() ? "表决已结束，提案通过" : "表决已结束，提案未通过", now, null, tallyJson);
+        ballots.deleteByRound(round.roundId());
+        rooms.bumpRevision(room.roomId());
     }
 
     private void closeCollection(Room room, RoundSnapshot round, Instant now) {
@@ -238,8 +349,13 @@ public class RoundCommandServiceImpl implements RoundCommandService {
     }
 
     private void appendEvent(String roomId, String roundId, EventKindEnum kind, String text, Instant now) {
+        appendEvent(roomId, roundId, kind, text, now, null, null);
+    }
+
+    private void appendEvent(String roomId, String roundId, EventKindEnum kind, String text, Instant now,
+                             String proposalJson, String tallyJson) {
         long seq = events.nextSequence(roomId);
-        events.insert(roomId, new RoomEvent(seq, roundId, kind, now, text, null, null));
+        events.insert(roomId, new RoomEvent(seq, roundId, kind, now, text, proposalJson, tallyJson));
     }
 
     private Room lockRoom(String roomId) {
@@ -288,24 +404,10 @@ public class RoundCommandServiceImpl implements RoundCommandService {
     }
 
     private enum SubmitOutcome { OK, LATE }
+    private enum CastOutcome { OK, LATE }
 
     @Override
     public void retryDecision(RoundCommand command) {
         throw new UnsupportedOperationException("D7 not implemented yet");
-    }
-
-    @Override
-    public void startVote(RoundCommand command, int voteSeconds) {
-        throw new UnsupportedOperationException("D6 not implemented yet");
-    }
-
-    @Override
-    public void castVote(RoundCommand command, ChoiceEnum choice) {
-        throw new UnsupportedOperationException("D6 not implemented yet");
-    }
-
-    @Override
-    public void endVote(RoundCommand command) {
-        throw new UnsupportedOperationException("D6 not implemented yet");
     }
 }

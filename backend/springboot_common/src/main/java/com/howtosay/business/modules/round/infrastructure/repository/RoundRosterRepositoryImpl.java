@@ -33,6 +33,11 @@ public class RoundRosterRepositoryImpl implements RoundRosterRepository {
     }
 
     @Override
+    public boolean markVoted(String roundId, String userId, long membershipEpoch) {
+        return rounds.markVoted(roundId, userId, membershipEpoch) == 1;
+    }
+
+    @Override
     public int countSubmitted(String roundId) {
         return rounds.countSubmitted(roundId);
     }

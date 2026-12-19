@@ -400,6 +400,28 @@ class RoundCollectionIntegrationTest {
     }
 
     @Test
+    void closeIfDueClosesCollectingRoundAfterDeadline() {
+        TestUser owner = user("owner");
+        TestUser b = user("memberb");
+        TestUser c = user("memberc");
+        String roomId = openRoom(owner, b, c);
+        startRound(owner, roomId, null, "今晚去哪吃", "", "", 300);
+        String roundId = currentRoundId(roomId);
+        roundCommands.closeIfDue(roomId, roundId);
+        assertThat(jdbc.queryForObject("SELECT phase FROM rounds WHERE id = ?", String.class, roundId))
+                .isEqualTo("COLLECTING");
+        jdbc.update("UPDATE rounds SET deadline_at = UTC_TIMESTAMP(6) - INTERVAL 1 SECOND WHERE id = ?", roundId);
+        roundCommands.closeIfDue(roomId, roundId);
+        assertThat(jdbc.queryForObject("SELECT phase FROM rounds WHERE id = ?", String.class, roundId))
+                .isEqualTo("EMPTY");
+        assertThat(jdbc.queryForList("SELECT kind FROM room_events WHERE room_id = ? AND round_id = ? ORDER BY seq",
+                String.class, roomId, roundId)).containsExactly("COLLECTING", "EMPTY");
+        roundCommands.closeIfDue(roomId, roundId);
+        assertThat(jdbc.queryForObject("SELECT last_event_seq FROM rooms WHERE room_id = ?", Long.class, roomId))
+                .isEqualTo(2L);
+    }
+
+    @Test
     void concurrentSubmitOnlyCreatesOneAnswer() throws Exception {
         TestUser owner = user("owner");
         TestUser b = user("memberb");

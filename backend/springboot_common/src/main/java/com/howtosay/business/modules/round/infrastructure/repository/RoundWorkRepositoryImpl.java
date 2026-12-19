@@ -59,6 +59,20 @@ public class RoundWorkRepositoryImpl implements RoundWorkRepository {
         }
     }
 
+    @Override
+    public void startVote(String roundId, Instant deadlineAt) {
+        if (rounds.startVote(roundId, toDb(deadlineAt)) != 1) {
+            throw new BusinessException(ErrorCodeEnum.NOT_FOUND);
+        }
+    }
+
+    @Override
+    public void settleVote(String roundId, Instant closedAt, String tallyJson) {
+        if (rounds.settleVote(roundId, toDb(closedAt), tallyJson) != 1) {
+            throw new BusinessException(ErrorCodeEnum.NOT_FOUND);
+        }
+    }
+
     private static LocalDateTime toDb(Instant value) {
         return value == null ? null : LocalDateTime.ofInstant(value, ZoneOffset.UTC);
     }
