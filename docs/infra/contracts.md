@@ -100,7 +100,7 @@ make setup  # 已安装依赖时可直接 make proto
 
 [请求与响应样例](grpc-examples.json) 的两个顶层键分别对应两条消息。Java 用 protobuf-java-util 的 JsonFormat、Python 用 ParseDict 分别载入，JSON 只用于测试。新增字段使用新编号，删除的字段号保留。修改字段需两端重新生成并回放样例。
 
-**容量检查**　建议两端显式设置接收上限为 4 MiB，并分别校验题目数、答案数和字数。用 200 份问卷、每份 10 题、每题 300 个四字节字符的合成请求验证序列化。该样例编码后约 2.43 MiB。消息传输容量与模型上下文容量分开验证。
+**容量检查**　建议两端显式设置接收上限为 4 MiB，并分别校验题目数、答案数和字数。用 200 份问卷、每份 10 题、每题 300 个四字节字符的合成请求验证序列化。该样例编码后约 2.43 MiB。消息传输和满载问卷的决策效果分开验证。
 
 | 消息 | 值与校验 |
 |---|---|
@@ -109,7 +109,7 @@ make setup  # 已安装依赖时可直接 make proto
 | DecisionResult | 回显 job_id 和一份 proposal。C 用 Pydantic 校验，B 映射到 OpenAPI 的 Proposal，复核长度、条数、枚举和来源。拒绝缺失消息、无效时间、未知枚举及 UNSPECIFIED。Timestamp 转 RFC 3339，枚举取名称，空列表显式输出 []，未填写的 text 保留空字符串 |
 | Proposal | title、action、reasons、evidence、warnings、mode、conflicts 均须出现在公开 JSON 中。分歧逐项给出 issue、chosen、reason、basis（MAJORITY、TIE、FEASIBILITY）。来源仅允许 group、amap_mcp、open_meteo、campus_demo。证据包含概括事实和 observed_at。信息不足用 DEGRADED 并写明缺失项，虚构数据强制 DEMO。意见冲突仍是成功结果 |
 
-**超时与失败**　B 复用 channel，单次调用设 [50 秒 deadline](https://grpc.io/docs/guides/deadlines/)，关闭自动重试。C 使用 45 秒与 RPC 剩余时间中的较小值，取消时停止后续工具调用。B 将错误保存为本轮 failure，A 从 Room 读取，不转发原始异常、metadata 或上游正文。
+**超时与失败**　B 复用 channel，单次调用的 [deadline](https://grpc.io/docs/guides/deadlines/) 由 `agent.grpc-deadline-seconds` 配置，默认 50 秒，可通过环境变量 `AGENT_GRPC_DEADLINE_SECONDS` 覆盖，关闭自动重试。C 使用 45 秒与 RPC 剩余时间中的较小值，取消时停止后续工具调用。调整 deadline 时需兼顾 C 的处理预算和 B 的 65 秒任务租约，并为通信及结果写回预留时间；deadline 超过租约不会延长租约。B 将错误保存为本轮 failure，A 从 Room 读取，不转发原始异常、metadata 或上游正文。
 
 | I5 结果 | B 写入的 failure | 群主操作 |
 |---|---|---|

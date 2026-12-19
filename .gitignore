@@ -13,3 +13,12 @@ __pycache__/
 .ruff_cache/
 *.py[cod]
 .idea/
+
+## ai_coding
+AGENTS.md
+CLAUDE.md
+RULES.md
+
+## zjt_dev_docs
+docs/dev
+docs/project

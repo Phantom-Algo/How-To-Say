@@ -46,7 +46,7 @@ async def test_mysql_statistics_round_trip():
             assert await connection.scalar(sa.select(agent_runs.c.job_id).where(predicate)) is None
 
         stats = RunStats(config)
-        usage = RunUsage(input_tokens=12, output_tokens=7)
+        usage = RunUsage()
         usage.count_call(Tool.WALK)
         usage.count_call(Tool.WALK)
         stats.record(job_id, "OK", 42, usage)
@@ -59,8 +59,6 @@ async def test_mysql_statistics_round_trip():
                     "result_code": "OK",
                     "elapsed_ms": 42,
                     "tool_counts": {"walk": 2},
-                    "input_tokens": 12,
-                    "output_tokens": 7,
                 }
         finally:
             async with engine.begin() as connection:

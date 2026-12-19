@@ -53,4 +53,5 @@ mybatis-plus:
 agent:
   mode: ${AGENT_MODE:stub}
   grpc-target: ${AGENT_GRPC_TARGET:127.0.0.1:50051}
+  grpc-deadline-seconds: ${AGENT_GRPC_DEADLINE_SECONDS:50}
   token: ${SERVICE_TOKEN:}

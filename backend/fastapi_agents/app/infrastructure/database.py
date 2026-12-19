@@ -14,8 +14,6 @@ agent_runs = sa.Table(
     sa.Column("result_code", sa.String(32), nullable=False),
     sa.Column("elapsed_ms", mysql.INTEGER(unsigned=True), nullable=False),
     sa.Column("tool_counts", sa.JSON, nullable=False),
-    sa.Column("input_tokens", mysql.INTEGER(unsigned=True), nullable=False),
-    sa.Column("output_tokens", mysql.INTEGER(unsigned=True), nullable=False),
     mysql_engine="InnoDB",
     mysql_charset="utf8mb4",
     mysql_collate="utf8mb4_0900_bin",

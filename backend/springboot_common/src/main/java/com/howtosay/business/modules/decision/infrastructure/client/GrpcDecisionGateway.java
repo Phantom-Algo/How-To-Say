@@ -10,14 +10,16 @@ import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import java.util.concurrent.TimeUnit;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
 @ConditionalOnProperty(name = "agent.mode", havingValue = "grpc")
-public record GrpcDecisionGateway(DecisionServiceBlockingStub stub) implements DecisionGateway {
+public record GrpcDecisionGateway(DecisionServiceBlockingStub stub,
+        @Value("${agent.grpc-deadline-seconds}") long deadlineSeconds) implements DecisionGateway {
     public Proposal decide(DecisionInput input) {
         try {
-            var result = stub.withDeadlineAfter(50, TimeUnit.SECONDS).decide(DecisionProtoAdapter.encode(input));
+            var result = stub.withDeadlineAfter(deadlineSeconds, TimeUnit.SECONDS).decide(DecisionProtoAdapter.encode(input));
             return DecisionProtoAdapter.decode(input.jobId(), result);
         } catch (StatusRuntimeException ex) {
             throw mapError(ex.getStatus().getCode());

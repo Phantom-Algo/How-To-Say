@@ -7,12 +7,12 @@
 | 代码 | 已有行为 |
 |---|---|
 | [main.py](app/main.py) | create_app(settings, engine) 注入服务，lifespan 绑定和停止 gRPC |
-| [rpc.py](app/modules/decision/rpc.py) | 认证、解码、校验、执行预算、错误映射和统计，job_id 由服务端回填 |
+| [rpc.py](app/modules/decision/rpc.py) | 认证、解码、校验、超时控制、错误映射和统计，job_id 由服务端回填 |
 | [models.py](app/modules/decision/models.py) | DecisionInput、Proposal 和嵌套模型，校验题目覆盖、来源与模式 |
-| [engine.py](app/modules/decision/engine.py) | DecisionEngine 接口、DemoEngine、每次请求独立的 RunUsage |
+| [engine.py](app/modules/decision/engine.py) | DecisionEngine 接口、DemoEngine、按请求记录工具调用的 RunUsage |
 | [model.py](app/infrastructure/model.py) | 提供关闭跟踪和 SDK 重试的 DeepSeek 运行配置，尚未接入 Runner |
 | [database.py](app/infrastructure/database.py) | SQLAlchemy Core 表定义和异步连接工厂，应用写入与 Alembic 共用 |
-| [stats.py](app/infrastructure/stats.py) | 只接收任务号、结果、耗时和计数，最多 64 个待写任务 |
+| [stats.py](app/infrastructure/stats.py) | 只接收任务号、结果码、耗时和工具调用次数，最多 64 个待写任务 |
 
 ## Alembic 统计库迁移
 

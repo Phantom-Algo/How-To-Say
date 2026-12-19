@@ -146,13 +146,13 @@ def test_shape_and_source_guards():
         )
 
 
-def test_call_budget():
+def test_tool_counts_are_per_request():
     usage = RunUsage()
-    for _ in range(6):
+    for _ in range(12):
         usage.count_call(Tool.SEARCH)
-    usage.count_call(Tool.CLOCK)
-    with pytest.raises(RuntimeError):
-        usage.count_call(Tool.WALK)
+    usage.count_call(Tool.WALK)
+    assert usage.tools == {Tool.SEARCH: 12, Tool.WALK: 1}
+    assert not RunUsage().tools
 
 
 async def test_invalid_timestamp_rejected_before_engine(unused_tcp_port):

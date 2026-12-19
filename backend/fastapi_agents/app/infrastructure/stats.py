@@ -34,8 +34,6 @@ class RunStats:
                     "result_code": result_code,
                     "elapsed_ms": elapsed_ms,
                     "tool_counts": counts,
-                    "input_tokens": usage.input_tokens,
-                    "output_tokens": usage.output_tokens,
                 },
             )
         )

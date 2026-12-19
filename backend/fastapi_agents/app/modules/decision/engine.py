@@ -22,13 +22,8 @@ class Tool(StrEnum):
 @dataclass
 class RunUsage:
     tools: Counter[Tool] = field(default_factory=Counter)
-    input_tokens: int = 0
-    output_tokens: int = 0
 
     def count_call(self, tool: Tool) -> None:
-        external = set(Tool) - {Tool.CLOCK, Tool.COMPARE}
-        if tool in external and sum(self.tools[t] for t in external) >= 6:
-            raise RuntimeError("external tool budget exhausted")
         self.tools[tool] += 1
 
 
