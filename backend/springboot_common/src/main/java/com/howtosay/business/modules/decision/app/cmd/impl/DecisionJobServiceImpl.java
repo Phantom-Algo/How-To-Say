@@ -1,5 +1,6 @@
 package com.howtosay.business.modules.decision.app.cmd.impl;
 
+import com.howtosay.business.common.error.BusinessException;
 import com.howtosay.business.infrastructure.db.DatabaseClock;
 import com.howtosay.business.modules.decision.app.cmd.DecisionJobService;
 import com.howtosay.business.modules.decision.domain.repository.DecisionJobRepository;
@@ -90,7 +91,7 @@ public class DecisionJobServiceImpl implements DecisionJobService {
             DecisionInput input = new DecisionInput(candidate.jobId(), round.goal(), round.prompt(),
                     round.questionnaire(), entries, round.collectionClosedAt());
             return Optional.of(input);
-        } catch (RuntimeException invalid) {
+        } catch (BusinessException | IllegalArgumentException | IllegalStateException invalid) {
             failLocked(room, round, locked, new DecisionException(FailureEnum.INVALID_RESULT, false), now);
             return Optional.empty();
         }
