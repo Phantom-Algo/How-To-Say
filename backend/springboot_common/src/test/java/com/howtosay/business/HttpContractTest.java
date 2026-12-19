@@ -1,5 +1,6 @@
 package com.howtosay.business;
 
+import com.howtosay.business.common.error.ErrorCodeEnum;
 import com.howtosay.business.common.utils.TextUtils;
 import com.howtosay.business.common.web.ClientAddress;
 import com.howtosay.business.modules.account.controller.AccountController;
@@ -7,6 +8,7 @@ import com.howtosay.business.modules.room.controller.RoomApi;
 import com.howtosay.business.modules.round.controller.RoundApi;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -60,5 +62,20 @@ class HttpContractTest {
     @Test
     void whitespaceIsTrimmedWithoutChangingInterior() {
         assertThat(TextUtils.trim("\u00a0 🌙  A　")).isEqualTo("🌙  A");
+    }
+
+    @Test
+    void errorCodesMatchOpenApiSchema() throws Exception {
+        try (var source = Files.newInputStream(Path.of("../../docs/infra/openapi.yaml"))) {
+            Map<String, Object> spec = new Yaml().load(source);
+            var components = (Map<?, ?>) spec.get("components");
+            var schemas = (Map<?, ?>) components.get("schemas");
+            var error = (Map<?, ?>) schemas.get("Error");
+            var properties = (Map<?, ?>) error.get("properties");
+            var code = (Map<?, ?>) properties.get("code");
+            var expected = ((List<?>) code.get("enum")).stream().map(Object::toString).toList();
+            var actual = Arrays.stream(ErrorCodeEnum.values()).map(Enum::name).toList();
+            assertThat(actual).containsExactlyInAnyOrderElementsOf(expected);
+        }
     }
 }
