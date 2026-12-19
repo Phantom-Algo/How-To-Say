@@ -93,6 +93,18 @@ public final class RoomConverter {
                 row.text, row.proposalJson, row.tallyJson);
     }
 
+    public static RoomEventDO toDo(RoomEvent event) {
+        var row = new RoomEventDO();
+        row.seq = event.seq();
+        row.roundId = event.roundId();
+        row.kind = event.kind().name();
+        row.createdAt = toDb(event.createdAt());
+        row.text = event.text();
+        row.proposalJson = event.proposalJson();
+        row.tallyJson = event.tallyJson();
+        return row;
+    }
+
     public static Instant fromDb(LocalDateTime value) {
         return value == null ? null : value.toInstant(ZoneOffset.UTC);
     }

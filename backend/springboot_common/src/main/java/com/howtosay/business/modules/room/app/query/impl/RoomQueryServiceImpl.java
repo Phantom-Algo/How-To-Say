@@ -6,6 +6,7 @@ import com.howtosay.business.common.error.BusinessException;
 import com.howtosay.business.common.error.ErrorCodeEnum;
 import com.howtosay.business.infrastructure.db.DatabaseClock;
 import com.howtosay.business.modules.decision.domain.value.Proposal;
+import com.howtosay.business.modules.decision.enums.FailureEnum;
 import com.howtosay.business.modules.room.app.query.RoomQueryService;
 import com.howtosay.business.modules.room.domain.entity.JoinRequest;
 import com.howtosay.business.modules.room.domain.entity.Room;
@@ -22,7 +23,12 @@ import com.howtosay.business.modules.room.dto.view.DirectoryView;
 import com.howtosay.business.modules.room.dto.view.FeedView;
 import com.howtosay.business.modules.room.dto.view.RoomView;
 import com.howtosay.business.modules.room.enums.RoleEnum;
+import com.howtosay.business.modules.room.infrastructure.cache.RoomCache;
+import com.howtosay.business.modules.round.domain.repository.RoundReadPort;
+import com.howtosay.business.modules.round.domain.value.RoundMemberRecord;
+import com.howtosay.business.modules.round.domain.value.RoundSnapshot;
 import com.howtosay.business.modules.round.domain.value.Tally;
+import com.howtosay.business.modules.round.enums.PhaseEnum;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,16 +42,21 @@ public class RoomQueryServiceImpl implements RoomQueryService {
     private final RoomMemberRepository members;
     private final JoinRequestRepository requests;
     private final RoomEventRepository events;
+    private final RoomCache roomCache;
+    private final RoundReadPort roundReads;
     private final DatabaseClock clock;
     private final ObjectMapper json;
 
     public RoomQueryServiceImpl(RoomRepository rooms, RoomMemberRepository members,
                                 JoinRequestRepository requests, RoomEventRepository events,
+                                RoomCache roomCache, RoundReadPort roundReads,
                                 DatabaseClock clock, ObjectMapper json) {
         this.rooms = rooms;
         this.members = members;
         this.requests = requests;
         this.events = events;
+        this.roomCache = roomCache;
+        this.roundReads = roundReads;
         this.clock = clock;
         this.json = json;
     }
@@ -61,14 +72,49 @@ public class RoomQueryServiceImpl implements RoomQueryService {
         RoomMember member = members.find(room.roomId(), query.userId())
                 .filter(found -> found.leftAt() == null)
                 .orElseThrow(() -> new BusinessException(ErrorCodeEnum.FORBIDDEN));
+
+        RoomView.Shared shared = roomCache.readAuthorized(room.roomId(), room.revision(),
+                () -> loadShared(room));
         Instant now = clock.now();
-        int memberCount = members.countActive(room.roomId());
         RoleEnum role = query.userId().equals(room.ownerId()) ? RoleEnum.OWNER : RoleEnum.MEMBER;
         String visibleCode = room.code() != null && RoomPolicy.isCodeActive(now, room.codeExpiresAt())
                 ? room.code() : null;
-        var shared = new RoomView.Shared(room.roomId(), room.goal(), memberCount, room.revision(),
-                room.lastEventSeq(), room.codeExpiresAt(), null);
-        return new RoomView(shared, role, visibleCode, now, false, false, false);
+        RoundMemberRecord state = currentRoundState(room, member, query.userId());
+        return new RoomView(shared, role, visibleCode, now,
+                state != null, state != null && state.submitted(), state != null && state.voted());
+    }
+
+    private RoomView.Shared loadShared(Room room) {
+        int memberCount = members.countActive(room.roomId());
+        RoomView.Round current = null;
+        if (room.currentRoundId() != null) {
+            RoundSnapshot snapshot = roundReads.findById(room.currentRoundId()).orElse(null);
+            if (snapshot != null) current = toRoundView(snapshot);
+        }
+        return new RoomView.Shared(room.roomId(), room.goal(), memberCount, room.revision(),
+                room.lastEventSeq(), room.codeExpiresAt(), current);
+    }
+
+    private RoundMemberRecord currentRoundState(Room room, RoomMember member, String userId) {
+        if (room.currentRoundId() == null) return null;
+        return roundReads.findMember(room.currentRoundId(), userId)
+                .filter(row -> row.membershipEpoch() == member.membershipEpoch())
+                .orElse(null);
+    }
+
+    private RoomView.Round toRoundView(RoundSnapshot snapshot) {
+        PhaseEnum phase = snapshot.phase();
+        Instant deadline = phase == PhaseEnum.COLLECTING || phase == PhaseEnum.VOTING
+                ? snapshot.deadlineAt() : null;
+        Proposal proposal = phase == PhaseEnum.PUBLISHED || phase == PhaseEnum.VOTING || phase == PhaseEnum.CLOSED
+                ? snapshot.proposal() : null;
+        Tally tally = phase == PhaseEnum.CLOSED ? snapshot.tally() : null;
+        FailureEnum failure = phase == PhaseEnum.FAILED ? snapshot.failure() : null;
+        boolean canRetry = phase == PhaseEnum.FAILED && snapshot.canRetry();
+        return new RoomView.Round(snapshot.roundId(), snapshot.number(), phase, snapshot.goal(),
+                snapshot.prompt(), snapshot.notice(), snapshot.questionnaire(), snapshot.collectSeconds(),
+                snapshot.promptRev(), snapshot.noticeRev(), snapshot.eligibleCount(), deadline,
+                proposal, tally, failure, canRetry);
     }
 
     @Override

@@ -63,6 +63,7 @@ class RoomIntegrationTest {
         jdbc.execute("DELETE FROM ballots");
         jdbc.execute("DELETE FROM decision_jobs");
         jdbc.execute("DELETE FROM room_events");
+        jdbc.execute("DELETE FROM round_members");
         jdbc.execute("DELETE FROM room_members");
         jdbc.execute("DELETE FROM rounds");
         jdbc.execute("DELETE FROM rooms");
