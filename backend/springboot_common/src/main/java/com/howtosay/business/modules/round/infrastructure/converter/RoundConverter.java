@@ -51,8 +51,8 @@ public class RoundConverter {
                     row.promptRev == null ? 0 : row.promptRev,
                     row.noticeRev == null ? 0 : row.noticeRev,
                     row.eligibleCount == null ? 0 : row.eligibleCount,
-                    fromDb(row.deadlineAt), proposal, tally, failure,
-                    Boolean.TRUE.equals(row.canRetry));
+                    fromDb(row.deadlineAt), fromDb(row.collectionClosedAt), row.activeJobId,
+                    proposal, tally, failure, Boolean.TRUE.equals(row.canRetry));
         } catch (JsonProcessingException | BusinessException | IllegalArgumentException error) {
             throw new IllegalStateException("invalid round snapshot", error);
         }
@@ -62,6 +62,14 @@ public class RoundConverter {
         if (row == null) return null;
         return new RoundMemberRecord(row.membershipEpoch == null ? 0 : row.membershipEpoch,
                 Boolean.TRUE.equals(row.submitted), Boolean.TRUE.equals(row.voted));
+    }
+
+    public String writeProposal(Proposal proposal) {
+        try {
+            return json.writeValueAsString(proposal);
+        } catch (JsonProcessingException error) {
+            throw new IllegalStateException("invalid proposal", error);
+        }
     }
 
     public String writeTally(Tally tally) {

@@ -38,6 +38,19 @@ public interface RoundCommandMapper {
     int settleVote(@Param("roundId") String roundId, @Param("closedAt") LocalDateTime closedAt,
                    @Param("tallyJson") String tallyJson);
 
+    @Update("UPDATE rounds SET phase = 'PUBLISHED', proposal_json = #{proposalJson}, active_job_id = NULL, "
+            + "failure = NULL, can_retry = FALSE WHERE id = #{roundId}")
+    int markPublished(@Param("roundId") String roundId, @Param("proposalJson") String proposalJson);
+
+    @Update("UPDATE rounds SET phase = 'FAILED', failure = #{failure}, can_retry = #{canRetry}, active_job_id = NULL, "
+            + "proposal_json = NULL, tally_json = NULL WHERE id = #{roundId}")
+    int markFailed(@Param("roundId") String roundId, @Param("failure") String failure,
+                   @Param("canRetry") boolean canRetry);
+
+    @Update("UPDATE rounds SET phase = 'DECIDING', active_job_id = #{jobId}, failure = NULL, can_retry = FALSE, "
+            + "proposal_json = NULL, tally_json = NULL, closed_at = NULL WHERE id = #{roundId}")
+    int startRetry(@Param("roundId") String roundId, @Param("jobId") String jobId);
+
     @Insert("INSERT INTO round_members(round_id, user_id, membership_epoch, submitted, voted) "
             + "SELECT #{roundId}, user_id, membership_epoch, FALSE, FALSE FROM room_members "
             + "WHERE room_id = #{roomId} AND left_at IS NULL")
@@ -71,6 +84,12 @@ public interface RoundCommandMapper {
     @Insert("INSERT INTO answers(id, round_id, entries_json) VALUES(#{id}, #{roundId}, #{entriesJson})")
     int insertAnswer(@Param("id") String id, @Param("roundId") String roundId,
                      @Param("entriesJson") String entriesJson);
+
+    @Select("SELECT entries_json FROM answers WHERE round_id = #{roundId} ORDER BY id")
+    java.util.List<String> selectAnswerEntries(@Param("roundId") String roundId);
+
+    @Delete("DELETE FROM answers WHERE round_id = #{roundId}")
+    int deleteAnswers(@Param("roundId") String roundId);
 
     @Insert("INSERT INTO answer_reuse(room_id, user_id, membership_epoch, source_round_id, ciphertext) "
             + "VALUES(#{roomId}, #{userId}, #{membershipEpoch}, #{sourceRoundId}, #{ciphertext})")

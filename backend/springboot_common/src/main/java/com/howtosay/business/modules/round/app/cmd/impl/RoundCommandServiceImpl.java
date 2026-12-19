@@ -107,6 +107,7 @@ public class RoundCommandServiceImpl implements RoundCommandService {
             if (!previous.phase().allowsNextRound()) {
                 throw new BusinessException(ErrorCodeEnum.BAD_PHASE);
             }
+            answers.deleteByRound(previousRoundId);
         }
         int memberCount = members.countActive(room.roomId());
         if (memberCount < RoomPolicy.MIN_ROUND_MEMBERS) {
@@ -407,7 +408,24 @@ public class RoundCommandServiceImpl implements RoundCommandService {
     private enum CastOutcome { OK, LATE }
 
     @Override
+    @Transactional
     public void retryDecision(RoundCommand command) {
-        throw new UnsupportedOperationException("D7 not implemented yet");
+        Room room = lockRoom(command.roomId());
+        if (!command.userId().equals(room.ownerId())) {
+            throw new BusinessException(ErrorCodeEnum.FORBIDDEN);
+        }
+        if (!command.roundId().equals(room.currentRoundId())) {
+            throw new BusinessException(ErrorCodeEnum.STALE_ROUND);
+        }
+        RoundSnapshot round = roundWork.lockById(room.roomId(), command.roundId())
+                .orElseThrow(() -> new BusinessException(ErrorCodeEnum.NOT_FOUND));
+        if (round.phase() != PhaseEnum.FAILED || !round.canRetry()) {
+            throw new BusinessException(ErrorCodeEnum.BAD_PHASE);
+        }
+        String jobId = decisionJobs.enqueueRetry(round.roundId());
+        roundWork.startRetry(round.roundId(), jobId);
+        Instant now = clock.now();
+        appendEvent(room.roomId(), round.roundId(), EventKindEnum.DECIDING, "正在整理大家的意见", now);
+        rooms.bumpRevision(room.roomId());
     }
 }

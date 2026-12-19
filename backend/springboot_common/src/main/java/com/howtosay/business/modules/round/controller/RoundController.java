@@ -27,7 +27,7 @@ import static com.howtosay.business.modules.room.assembler.RoomResponseAssembler
 @RestController
 @RequestMapping("/api/v1/rooms/{room_id}/rounds")
 public record RoundController(RoundCommandService commands, RoundQueryService roundQueries,
-                              RoomQueryService roomQueries) {
+                              RoomQueryService roomQueries) implements RoundApi {
     @PostMapping
     public RoomResponse startRound(Principal actor, @PathVariable("room_id") String roomId,
                                    @Valid @RequestBody StartRoundRequest input) {
@@ -48,6 +48,14 @@ public record RoundController(RoundCommandService commands, RoundQueryService ro
     public RoomResponse endCollection(Principal actor, @PathVariable("room_id") String roomId,
                                       @PathVariable("round_id") String roundId) {
         commands.endCollection(new RoundCommand(actor.getName(), roomId, roundId));
+        return room(actor, roomId);
+    }
+
+    @Override
+    @PostMapping("/{round_id}/retry")
+    public RoomResponse retryDecision(Principal actor, @PathVariable("room_id") String roomId,
+                                      @PathVariable("round_id") String roundId) {
+        commands.retryDecision(new RoundCommand(actor.getName(), roomId, roundId));
         return room(actor, roomId);
     }
 

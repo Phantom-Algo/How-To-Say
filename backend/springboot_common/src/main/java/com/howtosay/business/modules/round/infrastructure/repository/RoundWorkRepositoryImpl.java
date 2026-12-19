@@ -73,6 +73,27 @@ public class RoundWorkRepositoryImpl implements RoundWorkRepository {
         }
     }
 
+    @Override
+    public void markPublished(String roundId, String proposalJson) {
+        if (rounds.markPublished(roundId, proposalJson) != 1) {
+            throw new BusinessException(ErrorCodeEnum.NOT_FOUND);
+        }
+    }
+
+    @Override
+    public void markFailed(String roundId, String failure, boolean canRetry) {
+        if (rounds.markFailed(roundId, failure, canRetry) != 1) {
+            throw new BusinessException(ErrorCodeEnum.NOT_FOUND);
+        }
+    }
+
+    @Override
+    public void startRetry(String roundId, String jobId) {
+        if (rounds.startRetry(roundId, jobId) != 1) {
+            throw new BusinessException(ErrorCodeEnum.NOT_FOUND);
+        }
+    }
+
     private static LocalDateTime toDb(Instant value) {
         return value == null ? null : LocalDateTime.ofInstant(value, ZoneOffset.UTC);
     }

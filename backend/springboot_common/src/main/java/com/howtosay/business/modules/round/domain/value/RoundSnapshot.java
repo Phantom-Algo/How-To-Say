@@ -8,4 +8,5 @@ import java.time.Instant;
 public record RoundSnapshot(String roundId, int number, PhaseEnum phase, String goal,
                             String prompt, String notice, Questionnaire questionnaire, int collectSeconds,
                             int promptRev, int noticeRev, int eligibleCount, Instant deadlineAt,
+                            Instant collectionClosedAt, String activeJobId,
                             Proposal proposal, Tally tally, FailureEnum failure, boolean canRetry) {}

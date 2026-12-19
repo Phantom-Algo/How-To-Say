@@ -13,4 +13,7 @@ public interface RoundWorkRepository {
     void updateClosed(String roundId, PhaseEnum phase, Instant collectionClosedAt, String activeJobId);
     void startVote(String roundId, Instant deadlineAt);
     void settleVote(String roundId, Instant closedAt, String tallyJson);
+    void markPublished(String roundId, String proposalJson);
+    void markFailed(String roundId, String failure, boolean canRetry);
+    void startRetry(String roundId, String jobId);
 }
