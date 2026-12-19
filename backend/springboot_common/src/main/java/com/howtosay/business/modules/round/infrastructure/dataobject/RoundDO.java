@@ -13,6 +13,9 @@ public class RoundDO {
     public Integer noticeRev;
     public Integer eligibleCount;
     public LocalDateTime deadlineAt;
+    public LocalDateTime collectionClosedAt;
+    public LocalDateTime closedAt;
+    public String activeJobId;
     public String proposalJson;
     public String failure;
     public Boolean canRetry;

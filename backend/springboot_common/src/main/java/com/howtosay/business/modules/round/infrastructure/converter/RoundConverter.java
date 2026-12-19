@@ -64,6 +64,27 @@ public class RoundConverter {
                 Boolean.TRUE.equals(row.submitted), Boolean.TRUE.equals(row.voted));
     }
 
+    public String writeConfig(String prompt, String notice, Questionnaire questionnaire, int collectSeconds) {
+        try {
+            var sections = questionnaire.sections().stream()
+                    .map(section -> {
+                        var item = new java.util.LinkedHashMap<String, Object>();
+                        item.put("key", section.key());
+                        item.put("title", section.title());
+                        return item;
+                    })
+                    .toList();
+            var config = new java.util.LinkedHashMap<String, Object>();
+            config.put("prompt", prompt == null ? "" : prompt);
+            config.put("notice", notice == null ? "" : notice);
+            config.put("sections", sections);
+            config.put("collect_seconds", collectSeconds);
+            return json.writeValueAsString(config);
+        } catch (JsonProcessingException error) {
+            throw new IllegalStateException("invalid round config", error);
+        }
+    }
+
     private static java.time.Instant fromDb(LocalDateTime value) {
         return value == null ? null : value.toInstant(ZoneOffset.UTC);
     }

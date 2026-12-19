@@ -24,6 +24,9 @@ public interface RoomMapper extends BaseMapper<RoomDO> {
     @Update("UPDATE rooms SET goal = #{goal}, revision = revision + 1 WHERE room_id = #{roomId}")
     int updateGoal(@Param("roomId") String roomId, @Param("goal") String goal);
 
+    @Update("UPDATE rooms SET current_round_id = #{roundId}, revision = revision + 1 WHERE room_id = #{roomId}")
+    int activateRound(@Param("roomId") String roomId, @Param("roundId") String roundId);
+
     @Update("UPDATE rooms SET revision = revision + 1 WHERE room_id = #{roomId}")
     int bumpRevision(@Param("roomId") String roomId);
 

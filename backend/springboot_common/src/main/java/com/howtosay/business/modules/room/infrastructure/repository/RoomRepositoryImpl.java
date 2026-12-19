@@ -55,6 +55,13 @@ public class RoomRepositoryImpl implements RoomRepository {
     }
 
     @Override
+    public void activateRound(String roomId, String roundId) {
+        if (rooms.activateRound(roomId, roundId) != 1) {
+            throw new BusinessException(ErrorCodeEnum.NOT_FOUND);
+        }
+    }
+
+    @Override
     public void bumpRevision(String roomId) {
         if (rooms.bumpRevision(roomId) != 1) {
             throw new BusinessException(ErrorCodeEnum.NOT_FOUND);
