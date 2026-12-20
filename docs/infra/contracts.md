@@ -132,5 +132,6 @@ make setup  # 已安装依赖时可直接 make proto
 | 409 | STALE_ROUND、BAD_PHASE、DEADLINE_PASSED、ALREADY_SUBMITTED、ALREADY_VOTED | 重读 Room，以本人回执和最新阶段为准 |
 | 403 / 410 | NOT_ELIGIBLE / DISSOLVED | 仅查看当前公开内容 / 清除群页面并返回首页 |
 | 422 / 429 / 500 | INVALID_INPUT / RATE_LIMITED / INTERNAL | 提示修正 / 退避 / 保留当前页并允许刷新 |
+| 502 / 504 | UPSTREAM / INVALID_RESULT / TIMEOUT | 提示生成失败，保留当前页；FAILED 且 can_retry=true 时由群主重试 |
 
 A 读取 [rooms.json](rooms.json) 的 lobby → form → sent → thinking → published → voting → tie 或 pass → again，另有 empty、failed 分支。示例为不同测试分支，不能把 tie 与 pass 顺序播放。切到 MEMBER 需替换 role 和本人布尔值。examples.json 中 UpdateGoal 与 Room 演示修改群目标后本轮目标保持不变，JoinOutcome 是通过群 ID 申请的响应，Feed 对应从 pass 到 again，PreviousAnswer 对应 again 中重建的“预算”和上轮留空的“不想要的”，新增的“最晚结束时间”不返回，Conflict 是独立的时间争议样例。B 使用 `AGENT_MODE=stub` 时在进程内读取 [DecisionResult](grpc-examples.json)，替换 job_id，保留 DEMO 标记。C 可独立回放同文件的 DecisionRequest。双方联调改用 `AGENT_MODE=grpc`，用 Python 测试服务返回合成结果。虚构地点不传真实地图。

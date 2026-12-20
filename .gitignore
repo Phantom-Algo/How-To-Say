@@ -13,3 +13,7 @@ __pycache__/
 .ruff_cache/
 *.py[cod]
 .idea/
+
+# Local independent thinking area
+.trae/
+*.miora

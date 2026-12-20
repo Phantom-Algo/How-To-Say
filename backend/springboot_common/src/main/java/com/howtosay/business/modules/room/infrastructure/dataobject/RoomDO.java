@@ -1,0 +1,18 @@
+package com.howtosay.business.modules.room.infrastructure.dataobject;
+
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import java.time.LocalDateTime;
+
+@TableName("rooms")
+public class RoomDO {
+    @TableId public String roomId;
+    public String ownerId;
+    public String goal;
+    public String code;
+    public LocalDateTime codeExpiresAt;
+    public String currentRoundId;
+    public Integer revision;
+    public Long lastEventSeq;
+    public LocalDateTime dissolvedAt;
+}
