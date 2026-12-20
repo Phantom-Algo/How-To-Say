@@ -1,0 +1,9 @@
+# 两套 Vite 项目的可再生文件与本机配置
+**/node_modules/
+**/dist/
+**/.vite/
+**/.env.local
+**/.env.*.local
+**/*.log
+.DS_Store
+**/.DS_Store
