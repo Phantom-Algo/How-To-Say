@@ -19,7 +19,10 @@ public enum ErrorCodeEnum {
     DISSOLVED(410, "群已解散"),
     INVALID_INPUT(422, "请检查输入格式"),
     RATE_LIMITED(429, "操作过于频繁，请稍后重试"),
-    INTERNAL(500, "服务暂时不可用");
+    INTERNAL(500, "服务暂时不可用"),
+    UPSTREAM(502, "生成失败，请稍后重试"),
+    INVALID_RESULT(502, "生成失败，请稍后重试"),
+    TIMEOUT(504, "生成失败，请稍后重试");
 
     public final int status;
     public final String message;

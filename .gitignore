@@ -22,3 +22,7 @@ RULES.md
 ## zjt_dev_docs
 docs/dev
 docs/project
+
+# Local independent thinking area
+.trae/
+*.miora

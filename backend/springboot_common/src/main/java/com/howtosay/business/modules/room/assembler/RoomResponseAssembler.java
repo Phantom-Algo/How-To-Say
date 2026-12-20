@@ -1,10 +1,22 @@
 package com.howtosay.business.modules.room.assembler;
 
 import com.howtosay.business.modules.decision.assembler.ProposalResponseAssembler;
+import com.howtosay.business.modules.room.dto.resp.DepartureResponse;
+import com.howtosay.business.modules.room.dto.resp.DirectoryResponse;
+import com.howtosay.business.modules.room.dto.resp.FeedResponse;
+import com.howtosay.business.modules.room.dto.resp.JoinOutcomeResponse;
+import com.howtosay.business.modules.room.dto.resp.PendingListResponse;
+import com.howtosay.business.modules.room.dto.resp.RequestStatusResponse;
 import com.howtosay.business.modules.room.dto.resp.RoomResponse;
+import com.howtosay.business.modules.room.dto.result.ApplicationResult;
+import com.howtosay.business.modules.room.dto.view.ApplicantView;
+import com.howtosay.business.modules.room.dto.view.DirectoryView;
+import com.howtosay.business.modules.room.dto.view.FeedView;
 import com.howtosay.business.modules.room.dto.view.RoomView;
+import com.howtosay.business.modules.room.enums.DepartureEnum;
 import com.howtosay.business.modules.round.dto.resp.RoundResponse;
 import com.howtosay.business.modules.round.dto.resp.TallyResponse;
+import java.util.List;
 
 public final class RoomResponseAssembler {
     private RoomResponseAssembler() {}
@@ -13,6 +25,47 @@ public final class RoomResponseAssembler {
         var shared = view.shared();
         return new RoomResponse(shared.roomId(), shared.goal(), view.code(), view.role(), shared.memberCount(),
                 view.serverNow(), shared.revision(), round(view), shared.codeExpiresAt(), shared.lastEventSeq());
+    }
+
+    public static DirectoryResponse toDirectoryResponse(DirectoryView view) {
+        var rooms = view.rooms().stream()
+                .map(room -> new DirectoryResponse.Summary(room.roomId(), room.goal(), room.role(), room.phase()))
+                .toList();
+        var applications = view.applications().stream()
+                .map(app -> new RequestStatusResponse(app.roomId(), app.requestId(), app.status()))
+                .toList();
+        return new DirectoryResponse(rooms, applications);
+    }
+
+    public static PendingListResponse toPendingListResponse(List<ApplicantView> applicants) {
+        return new PendingListResponse(applicants.stream()
+                .map(a -> new PendingListResponse.Applicant(a.requestId(), a.username(), a.createdAt()))
+                .toList());
+    }
+
+    public static JoinOutcomeResponse toJoinOutcomeJoined(RoomView view) {
+        return new JoinOutcomeResponse("JOINED", toResponse(view), null);
+    }
+
+    public static JoinOutcomeResponse toJoinOutcomePending(ApplicationResult result) {
+        return new JoinOutcomeResponse("PENDING", null, toRequestStatus(result));
+    }
+
+    public static RequestStatusResponse toRequestStatus(ApplicationResult result) {
+        return new RequestStatusResponse(result.roomId(), result.requestId(), result.status());
+    }
+
+    public static DepartureResponse toDepartureResponse(DepartureEnum state) {
+        return new DepartureResponse(state);
+    }
+
+    public static FeedResponse toFeedResponse(FeedView view) {
+        var items = view.items().stream().map(event -> new FeedResponse.Event(
+                event.seq(), event.roundId(), event.kind(), event.createdAt(), event.text(),
+                event.proposal() == null ? null : ProposalResponseAssembler.toResponse(event.proposal()),
+                event.tally() == null ? null : new TallyResponse(event.tally().yes(), event.tally().no(),
+                        event.tally().missed(), event.tally().passed()))).toList();
+        return new FeedResponse(items, view.nextAfter(), view.hasMore());
     }
 
     private static RoundResponse round(RoomView view) {
