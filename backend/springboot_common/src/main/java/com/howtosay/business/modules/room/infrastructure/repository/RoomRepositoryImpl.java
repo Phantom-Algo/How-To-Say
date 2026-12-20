@@ -26,13 +26,13 @@ public class RoomRepositoryImpl implements RoomRepository {
     }
 
     @Override
-    public Optional<Room> lockById(String roomId) {
-        return Optional.ofNullable(RoomConverter.toDomain(rooms.selectForUpdate(roomId)));
+    public Optional<Room> findByCode(String code) {
+        return Optional.ofNullable(RoomConverter.toDomain(rooms.selectByCode(code)));
     }
 
     @Override
-    public Optional<Room> lockByCode(String code) {
-        return Optional.ofNullable(RoomConverter.toDomain(rooms.selectByCodeForUpdate(code)));
+    public Optional<Room> lockById(String roomId) {
+        return Optional.ofNullable(RoomConverter.toDomain(rooms.selectForUpdate(roomId)));
     }
 
     @Override

@@ -15,8 +15,8 @@ public interface RoomMapper extends BaseMapper<RoomDO> {
     @Select("SELECT * FROM rooms WHERE room_id = #{roomId} FOR UPDATE")
     RoomDO selectForUpdate(@Param("roomId") String roomId);
 
-    @Select("SELECT * FROM rooms WHERE code = #{code} FOR UPDATE")
-    RoomDO selectByCodeForUpdate(@Param("code") String code);
+    @Select("SELECT * FROM rooms WHERE code = #{code}")
+    RoomDO selectByCode(@Param("code") String code);
 
     @Update("UPDATE rooms SET code = NULL WHERE code IS NOT NULL AND code_expires_at <= #{now}")
     int clearExpiredCodes(@Param("now") LocalDateTime now);

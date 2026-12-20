@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.util.Optional;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -82,11 +83,13 @@ public class RoomCommandServiceImpl implements RoomCommandService {
     }
 
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public String joinRoom(String userId, String code) {
-        Room room = rooms.lockByCode(code)
+        String roomId = rooms.findByCode(code).map(Room::roomId)
                 .orElseThrow(() -> new BusinessException(ErrorCodeEnum.CODE_EXPIRED));
-        if (room.dissolvedAt() != null) {
+        Room room = rooms.lockById(roomId)
+                .orElseThrow(() -> new BusinessException(ErrorCodeEnum.CODE_EXPIRED));
+        if (!code.equals(room.code()) || room.dissolvedAt() != null) {
             throw new BusinessException(ErrorCodeEnum.CODE_EXPIRED);
         }
         Instant now = clock.now();

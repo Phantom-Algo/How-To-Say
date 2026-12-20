@@ -8,8 +8,8 @@ import java.util.Optional;
 
 public interface RoomRepository {
     Optional<Room> findById(String roomId);
+    Optional<Room> findByCode(String code);
     Optional<Room> lockById(String roomId);
-    Optional<Room> lockByCode(String code);
     void insert(Room room);
     int clearExpiredCodes(Instant now);
     void updateGoal(String roomId, String goal);
