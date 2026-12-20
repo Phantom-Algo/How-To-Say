@@ -4,11 +4,11 @@
 
 | 要验证的内容 | 需要的进程 | 通过标志 |
 |---|---|---|
-| Java 分层、HTTP 样例、桩、加密 | JDK 21、Maven 3.9 | `mvn test`，MySQL 和跨进程测试默认跳过 |
+| Java 分层、HTTP 样例、桩、加密 | JDK 21、Maven 3.9 | `mvn test`，业务集成测试使用专用库 hts_business_test，跨进程测试默认跳过 |
 | 业务库迁移 | B、MySQL 8+ | `mvn -Dhts.mysql.smoke=true -Dtest=FlywayMigrationTest test` 应用待执行的迁移并检查表结构 |
 | Python 入参、鉴权、取消、满载 | uv、Python 3.12、make | `make setup && make test` |
 | Java → gRPC → Python | 先启动 C，再在 B 运行联调测试 | `GrpcSmokeTest` 返回 DEMO |
-| Agent 统计库迁移 | C、MySQL 8+ | `make migrate && make db-check` 更新至最新版本并检查结构 |
+| Agent 历史与统计库迁移 | C、MySQL 8+ | `make migrate && make db-check` 更新至最新版本并检查结构 |
 | 注册登录 | B、MySQL 8+、Redis | 注册后登录得到相同 user_id，错误口令为 401 |
 | 完整群流程、真实工具 | 待 [B](../docs/tasks/B/README.md) 和 [C](../docs/tasks/C/README.md) 补齐用例 | 见 [T01–T10](../docs/prd/acceptance.md) |
 
@@ -22,9 +22,9 @@ mysql -u root -p -e 'CREATE DATABASE IF NOT EXISTS hts_business CHARACTER SET ut
 mysql -u root -p -e 'CREATE DATABASE IF NOT EXISTS hts_agent CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin'
 ```
 
-只跑契约测试可跳过建库。已有库可跳过对应的建库命令。B 启动时由 [Flyway 迁移](springboot_common/README.md#flyway-业务库迁移)自动建表和升级，C 配置 AGENT_DATABASE_URL 后，在 fastapi_agents 目录显式运行 [Alembic 迁移](fastapi_agents/README.md#alembic-统计库迁移)。将实际连接参数写入各自目录下的 `.env`。单独配置某端时从其 `.env.example` 复制，按注释生成独立密钥，联调时手动对齐 SERVICE_TOKEN。
+运行 Java 集成测试前请单独预建 `hts_business_test`。测试会清空测试库业务数据。已有库可跳过对应的建库命令。B 启动时由 [Flyway 迁移](springboot_common/README.md#flyway-业务库迁移)自动建表和升级，C 配置 AGENT_DATABASE_URL 后，在 fastapi_agents 目录显式运行 [Alembic 迁移](fastapi_agents/README.md#alembic-统计库迁移)。将实际连接参数写入各自目录下的 `.env`。单独配置某端时从其 `.env.example` 复制，按注释生成独立密钥，联调时手动对齐 SERVICE_TOKEN。
 
-推荐为两个应用分别配置限定到各自库的账号。B 默认用数据源账号迁移，除了 SELECT、INSERT、UPDATE、DELETE，V1 还需要 CREATE 和 REFERENCES 等建表权限。若将迁移账号与运行账号分开，在启动环境中额外设置 SPRING_FLYWAY_USER、SPRING_FLYWAY_PASSWORD，确保两者连接同一业务库。C 迁移时需要建表、读写 alembic_version 等权限，运行时只需要 `hts_agent.agent_runs` 的 INSERT。
+推荐为两个应用分别配置限定到各自库的账号。B 默认用数据源账号迁移，除了 SELECT、INSERT、UPDATE、DELETE，V1、V2 还需要 CREATE、REFERENCES 和 ALTER 等迁移权限。若将迁移账号与运行账号分开，在启动环境中额外设置 SPRING_FLYWAY_USER、SPRING_FLYWAY_PASSWORD，确保两者连接同一业务库。C 迁移时需要建表、读写 alembic_version 等权限，运行时需要对 agent_runs 执行 INSERT，对 agent_turns 执行 SELECT、INSERT 和 DELETE。
 
 ## 两个终端验证 I5
 
@@ -33,7 +33,7 @@ mysql -u root -p -e 'CREATE DATABASE IF NOT EXISTS hts_agent CHARACTER SET utf8m
 ```sh
 cd backend/fastapi_agents
 make setup
-# 配置了统计库时，在首次启动和版本更新前执行
+# 多轮 live 须配置 AGENT_DATABASE_URL，首次启动和版本更新前执行
 make migrate && make db-check
 make test
 make run
@@ -48,7 +48,7 @@ mvn -Dhts.grpc.smoke=true test
 AGENT_MODE=grpc mvn spring-boot:run
 ```
 
-健康检查只反映 gRPC 已绑定和当前引擎类型。B 的 `AGENT_MODE=stub` 在进程内读取样例，`grpc` 走真实传输。当前 C 仅注册 DemoEngine，两种路径都返回合成提案。切换模式不会触发外部费用。A 只访问同源 `/api/v1`，唯一局域网入口为 Vite 5173。
+健康检查只反映 gRPC 已绑定和当前引擎类型。B 的 `AGENT_MODE=stub` 在进程内读取样例，`grpc` 走真实传输。GrpcSmokeTest 要求 C 使用默认 demo。C 切换到 [LiveEngine](fastapi_agents/README.md#决策引擎) 后，gRPC 决策会调用 DeepSeek 并产生费用。此时在 B 目录执行 `mvn -Dhts.grpc.live=true -Dtest=LiveHistorySmokeTest test` 可验证问卷、追问、重放与清空。A 只访问同源 `/api/v1`，唯一局域网入口为 Vite 5173。
 
 ## 故障定位
 

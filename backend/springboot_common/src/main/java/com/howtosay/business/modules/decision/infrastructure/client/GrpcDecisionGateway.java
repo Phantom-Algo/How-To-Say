@@ -1,5 +1,6 @@
 package com.howtosay.business.modules.decision.infrastructure.client;
 
+import com.howtosay.agent.v1.ClearHistoryRequest;
 import com.howtosay.agent.v1.DecisionServiceGrpc.DecisionServiceBlockingStub;
 import com.howtosay.business.modules.decision.domain.service.DecisionGateway;
 import com.howtosay.business.modules.decision.domain.value.DecisionInput;
@@ -17,6 +18,11 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "agent.mode", havingValue = "grpc")
 public record GrpcDecisionGateway(DecisionServiceBlockingStub stub,
         @Value("${agent.grpc-deadline-seconds}") long deadlineSeconds) implements DecisionGateway {
+    public void clearHistory(String sessionId) {
+        stub.withDeadlineAfter(deadlineSeconds, TimeUnit.SECONDS)
+                .clearHistory(ClearHistoryRequest.newBuilder().setSessionId(sessionId).build());
+    }
+
     public Proposal decide(DecisionInput input) {
         try {
             var result = stub.withDeadlineAfter(deadlineSeconds, TimeUnit.SECONDS).decide(DecisionProtoAdapter.encode(input));

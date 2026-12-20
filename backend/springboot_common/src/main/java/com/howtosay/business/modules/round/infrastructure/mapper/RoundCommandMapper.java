@@ -17,7 +17,7 @@ public interface RoundCommandMapper {
     RoundDO selectForUpdate(@Param("roomId") String roomId, @Param("roundId") String roundId);
 
     @Insert("INSERT INTO rounds(id, room_id, number, phase, goal, config_json, prompt_rev, notice_rev, "
-            + "eligible_count, deadline_at) VALUES(#{id}, #{roomId}, #{number}, 'COLLECTING', #{goal}, "
+            + "eligible_count, deadline_at) VALUES(#{id}, #{roomId}, #{number}, #{phase}, #{goal}, "
             + "#{configJson}, #{promptRev}, #{noticeRev}, #{eligibleCount}, #{deadlineAt})")
     int insertRound(RoundDO row);
 

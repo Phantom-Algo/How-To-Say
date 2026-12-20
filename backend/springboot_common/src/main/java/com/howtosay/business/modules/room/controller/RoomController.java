@@ -34,6 +34,12 @@ import static com.howtosay.business.modules.room.assembler.RoomResponseAssembler
 public record RoomController(RoomCommandService commands, RoomQueryService queries,
                              AttemptLimiter limiter) implements RoomApi {
     @Override
+    public RoomResponse clearAgentHistory(Principal actor, @PathVariable("room_id") String roomId) {
+        commands.clearAgentHistory(new RoomCommand(actor.getName(), roomId));
+        return getRoom(actor, roomId);
+    }
+
+    @Override
     public RoomResponse createRoom(Principal actor, @Valid @RequestBody GoalRequest input) {
         String roomId = commands.createRoom(actor.getName(), input.goal());
         return toResponse(queries.getRoom(new RoomQuery(actor.getName(), roomId)));

@@ -40,7 +40,8 @@
             "title": "预算"
           }
         ],
-        "collect_seconds": 300
+        "collect_seconds": 300,
+        "type": "QUESTIONNAIRE"
       },
       "prompt_rev": 1,
       "notice_rev": 1,
@@ -87,7 +88,8 @@
             "title": "预算"
           }
         ],
-        "collect_seconds": 300
+        "collect_seconds": 300,
+        "type": "QUESTIONNAIRE"
       },
       "prompt_rev": 1,
       "notice_rev": 1,
@@ -134,7 +136,8 @@
             "title": "预算"
           }
         ],
-        "collect_seconds": 300
+        "collect_seconds": 300,
+        "type": "QUESTIONNAIRE"
       },
       "prompt_rev": 1,
       "notice_rev": 1,
@@ -181,7 +184,8 @@
             "title": "预算"
           }
         ],
-        "collect_seconds": 300
+        "collect_seconds": 300,
+        "type": "QUESTIONNAIRE"
       },
       "prompt_rev": 1,
       "notice_rev": 1,
@@ -228,7 +232,8 @@
             "title": "预算"
           }
         ],
-        "collect_seconds": 300
+        "collect_seconds": 300,
+        "type": "QUESTIONNAIRE"
       },
       "prompt_rev": 1,
       "notice_rev": 1,
@@ -275,7 +280,8 @@
             "title": "预算"
           }
         ],
-        "collect_seconds": 300
+        "collect_seconds": 300,
+        "type": "QUESTIONNAIRE"
       },
       "prompt_rev": 1,
       "notice_rev": 1,
@@ -341,7 +347,8 @@
             "title": "预算"
           }
         ],
-        "collect_seconds": 300
+        "collect_seconds": 300,
+        "type": "QUESTIONNAIRE"
       },
       "prompt_rev": 1,
       "notice_rev": 1,
@@ -407,7 +414,8 @@
             "title": "预算"
           }
         ],
-        "collect_seconds": 300
+        "collect_seconds": 300,
+        "type": "QUESTIONNAIRE"
       },
       "prompt_rev": 1,
       "notice_rev": 1,
@@ -478,7 +486,8 @@
             "title": "预算"
           }
         ],
-        "collect_seconds": 300
+        "collect_seconds": 300,
+        "type": "QUESTIONNAIRE"
       },
       "prompt_rev": 1,
       "notice_rev": 1,
@@ -549,7 +558,8 @@
             "title": "不想要的"
           }
         ],
-        "collect_seconds": 300
+        "collect_seconds": 300,
+        "type": "QUESTIONNAIRE"
       },
       "prompt_rev": 1,
       "notice_rev": 2,
@@ -563,6 +573,56 @@
       "can_retry": false,
       "eligible": true,
       "goal": "今晚去哪吃"
+    },
+    "code_expires_at": "2026-12-18T17:34:00+08:00",
+    "last_event_seq": 10
+  },
+  "direct": {
+    "room_id": "g1",
+    "goal": "今晚去哪吃",
+    "code": null,
+    "role": "OWNER",
+    "member_count": 4,
+    "server_now": "2026-12-18T17:39:00+08:00",
+    "revision": 10,
+    "current": {
+      "round_id": "r2",
+      "number": 2,
+      "phase": "DECIDING",
+      "config": {
+        "type": "DIRECT",
+        "prompt": "改到明天中午",
+        "notice": "预算按人均填写"
+      },
+      "prompt_rev": 2,
+      "notice_rev": 1,
+      "eligible_count": 4,
+      "deadline_at": null,
+      "submitted": false,
+      "voted": false,
+      "proposal": null,
+      "tally": null,
+      "failure": null,
+      "can_retry": false,
+      "eligible": true,
+      "goal": "今晚去哪吃",
+      "questionnaire_template": {
+        "sections": [
+          {
+            "key": "want",
+            "title": "想要的"
+          },
+          {
+            "key": "avoid",
+            "title": "不想要的"
+          },
+          {
+            "key": "extra_1",
+            "title": "预算"
+          }
+        ],
+        "collect_seconds": 300
+      }
     },
     "code_expires_at": "2026-12-18T17:34:00+08:00",
     "last_event_seq": 9

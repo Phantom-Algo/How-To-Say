@@ -117,20 +117,29 @@ public class RoundCommandServiceImpl implements RoundCommandService {
             throw new BusinessException(ErrorCodeEnum.INTERNAL);
         }
         String prompt = command.prompt();
-        String notice = command.notice();
+        boolean direct = command.questionnaire() == null;
+        String notice = direct ? (previous == null ? "" : previous.notice()) : command.notice();
         int promptRev = promptRev(previous, prompt);
         int noticeRev = noticeRev(previous, notice);
         String roundId = IdUtils.newId();
         int number = previous == null ? 1 : previous.number() + 1;
         Instant now = clock.now();
         String configJson = roundConverter.writeConfig(prompt, notice, command.questionnaire(), command.collectSeconds());
-        roundWork.insert(new RoundInsert(roundId, room.roomId(), number, room.goal(), configJson,
-                promptRev, noticeRev, memberCount, now.plusSeconds(command.collectSeconds())));
+        roundWork.insert(new RoundInsert(roundId, room.roomId(), number,
+                direct ? PhaseEnum.DECIDING : PhaseEnum.COLLECTING, room.goal(), configJson,
+                promptRev, noticeRev, memberCount, direct ? null : now.plusSeconds(command.collectSeconds())));
         roster.freeze(roundId, room.roomId());
         rooms.activateRound(room.roomId(), roundId);
 
-        String promptText = promptEventText(previous, prompt);
-        if (promptText != null) appendEvent(room.roomId(), roundId, EventKindEnum.PROMPT, promptText, now);
+        if (!prompt.isEmpty()) {
+            appendEvent(room.roomId(), roundId, EventKindEnum.PROMPT, "群主要求：" + prompt, now);
+        }
+        if (direct) {
+            String jobId = decisionJobs.enqueueInitial(roundId);
+            roundWork.updateClosed(roundId, PhaseEnum.DECIDING, now, jobId);
+            appendEvent(room.roomId(), roundId, EventKindEnum.DECIDING, "正在生成提案", now);
+            return;
+        }
         String noticeText = noticeEventText(previous, notice);
         if (noticeText != null) appendEvent(room.roomId(), roundId, EventKindEnum.NOTICE, noticeText, now);
         appendEvent(room.roomId(), roundId, EventKindEnum.COLLECTING,
@@ -376,12 +385,6 @@ public class RoundCommandServiceImpl implements RoundCommandService {
         return notice.equals(previous.notice()) ? previous.noticeRev() : previous.noticeRev() + 1;
     }
 
-    private static String promptEventText(RoundSnapshot previous, String prompt) {
-        if (previous == null) return prompt.isEmpty() ? null : "群主设置了公开提示词：" + prompt;
-        if (prompt.equals(previous.prompt())) return null;
-        return prompt.isEmpty() ? "群主已清空公开提示词" : "群主更新了公开提示词：" + prompt;
-    }
-
     private static String noticeEventText(RoundSnapshot previous, String notice) {
         if (previous == null) return notice.isEmpty() ? null : "群主设置了公告：" + notice;
         if (notice.equals(previous.notice())) return null;
@@ -425,7 +428,7 @@ public class RoundCommandServiceImpl implements RoundCommandService {
         String jobId = decisionJobs.enqueueRetry(round.roundId());
         roundWork.startRetry(round.roundId(), jobId);
         Instant now = clock.now();
-        appendEvent(room.roomId(), round.roundId(), EventKindEnum.DECIDING, "正在整理大家的意见", now);
+        appendEvent(room.roomId(), round.roundId(), EventKindEnum.DECIDING, "正在生成提案", now);
         rooms.bumpRevision(room.roomId());
     }
 }

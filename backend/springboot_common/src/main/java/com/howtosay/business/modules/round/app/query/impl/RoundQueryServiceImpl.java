@@ -81,7 +81,7 @@ public class RoundQueryServiceImpl implements RoundQueryService {
         if (current.number() <= 1) {
             return new PreviousAnswerView(null, List.of());
         }
-        RoundSnapshot previous = roundReads.findByRoomAndNumber(room.roomId(), current.number() - 1)
+        RoundSnapshot previous = roundReads.findPreviousQuestionnaire(room.roomId(), current.number())
                 .orElse(null);
         if (previous == null) {
             return new PreviousAnswerView(null, List.of());

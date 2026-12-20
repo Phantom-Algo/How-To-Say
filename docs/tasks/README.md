@@ -4,7 +4,7 @@
 
 | 人员 | 开发目录 | 接口责任 | 不等待其他人的启动方式 |
 |---|---|---|---|
-| [A · Vue 3 H5](A/README.md) | `frontend/` | I1–I3 消费者，Vite 局域网入口 | 用 [11 个 Room 状态](../infra/rooms.json) 驱动视图，切换群主和成员 |
+| [A · Vue 3 H5](A/README.md) | `frontend/` | I1–I3 消费者，Vite 局域网入口 | 用 [12 个 Room 状态](../infra/rooms.json) 驱动视图，切换群主和成员 |
 | [B · Spring Boot](B/README.md) | `backend/springboot_common/` | I1–I4、I5 Java 客户端、业务库和 Redis | 进程内读取 [DecisionResult](../infra/grpc-examples.json)，替换 job_id，独立开发业务 |
 | [C · FastAPI](C/README.md) | `backend/fastapi_agents/` | I5 Python 服务端、I6–I8、Agent 统计库 | 回放 [DecisionRequest](../infra/grpc-examples.json)，用合成响应测试引擎 |
 
@@ -14,9 +14,9 @@
 
 | 已有基础 | 下一次合流前要补的内容 |
 |---|---|
-| A 有 11 个快照、HTTP 样例和 OpenAPI，目前 frontend 为空 | A1–A3 建立代理、登录、静态状态切换和群页面 |
-| B 已有真实注册登录、18 个群和轮次操作签名、SQL、加密、限频、缓存、桩和 gRPC 客户端 | B1–B3 挂载 Controller、实现应用服务、仓储和事务。接口签名本身不会产生可用路由 |
-| C 已有 healthz、gRPC、DEMO 引擎、统计写入和模型配置工厂 | C1–C3 实现 LiveEngine 和工具，C4–C5 补按人数聚合与核验。当前 gRPC 返回 DEMO |
+| A 有 12 个快照、HTTP 样例和 OpenAPI，目前 frontend 为空 | A1–A3 建立代理、登录、静态状态切换和群页面 |
+| B 已支持群与问卷、直接决策、清空会话、表决和公示 | 与 A 联调轮次入口、公告及信息流 |
+| C 已有 healthz、gRPC、DemoEngine、LiveEngine 和 Token 统计 | 多轮真实模型已联调。C2–C3 接入工具，C4–C5 补按人数聚合与核验 |
 
 **联调顺序**　A ↔ B 先接账号，再按群、问卷、表决逐组切换。B ↔ C 先用 GrpcSmokeTest 验证传输，再独立验真实模型。B 的 AGENT_MODE=grpc 只决定传输方式。C 的有效证据以实际引擎、调用记录和结果模式为准。
 
@@ -24,7 +24,7 @@
 
 先用[组件图](../infra/components.png)对齐分工。A、B 对照 [OpenAPI](../infra/openapi.yaml) 和[房间快照](../infra/rooms.json)，B、C 对照 [decision.proto](../infra/decision.proto) 和 [gRPC 样例](../infra/grpc-examples.json)。B 维护 HTTP 契约，C 维护 proto，跨端变更先按[联调契约](../infra/contracts.md)同步样例，双方重新生成类型。各自在负责目录提供启动命令、锁定依赖和不含密钥的环境变量模板。
 
-演示电脑复用现有 MySQL、Redis。B 用 Flyway 管理业务库并配置 Redis，C 用 Alembic 管理独立统计库。A 负责局域网 5173 入口。三人共用[本机运行说明](../infra/README.md)和[验收用例](../prd/acceptance.md)。
+演示电脑复用现有 MySQL、Redis。B 用 Flyway 管理业务库并配置 Redis，C 用 Alembic 管理独立历史与统计库。A 负责局域网 5173 入口。三人共用[本机运行说明](../infra/README.md)和[验收用例](../prd/acceptance.md)。
 
 ## 每天合流
 

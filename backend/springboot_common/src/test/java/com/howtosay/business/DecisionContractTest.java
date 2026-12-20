@@ -36,6 +36,17 @@ class DecisionContractTest {
     }
 
     @Test
+    void directAndClearExamplesUseSessionWithoutQuestionnaire() throws Exception {
+        var direct = DecisionRequest.newBuilder();
+        JsonFormat.parser().merge(example("DirectRequest"), direct);
+        assertThat(direct.getInputType()).isEqualTo(DecisionRequest.InputType.DIRECT);
+        assertThat(direct.getAnswersCount() + direct.getSectionsCount()).isZero();
+        var clear = com.howtosay.agent.v1.ClearHistoryRequest.newBuilder();
+        JsonFormat.parser().merge(example("ClearHistoryRequest"), clear);
+        assertThat(clear.getSessionId()).isNotEmpty().isEqualTo(direct.getSessionId());
+    }
+
+    @Test
     void stubIsDemoAndInputIsSanitized() throws Exception {
         var input = sample();
         var gateway = new StubDecisionGateway(new ObjectMapper());

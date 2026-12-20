@@ -91,5 +91,19 @@
       "mode": "DEMO",
       "conflicts": []
     }
+  },
+  "DirectRequest": {
+    "job_id": "j2",
+    "session_id": "session1",
+    "parent_job_id": "j1",
+    "input_type": "DIRECT",
+    "goal": "今晚去哪吃",
+    "prompt": "改到明天中午",
+    "sections": [],
+    "answers": [],
+    "as_of": "2026-12-18T10:00:00Z"
+  },
+  "ClearHistoryRequest": {
+    "session_id": "session1"
   }
 }

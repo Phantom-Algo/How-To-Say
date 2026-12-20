@@ -46,12 +46,28 @@ class DecisionInput(Contract):
     job_id: Key
     goal: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
     prompt: str = Field(max_length=1000, repr=False)
-    sections: list[Section] = Field(min_length=1, max_length=10)
-    answers: list[Answer] = Field(min_length=1, max_length=200, repr=False)
+    session_id: str = Field(default="", max_length=64)
+    parent_job_id: str = Field(default="", max_length=64)
+    input_type: Literal["QUESTIONNAIRE", "DIRECT"] = "QUESTIONNAIRE"
+    sections: list[Section] = Field(max_length=10)
+    answers: list[Answer] = Field(max_length=200, repr=False)
     as_of: AwareDatetime
 
     @model_validator(mode="after")
     def validate_sections(self) -> Self:
+        if self.parent_job_id and (not self.session_id or self.parent_job_id == self.job_id):
+            raise ValueError("invalid parent")
+        if self.input_type == "DIRECT":
+            if (
+                not self.session_id.strip()
+                or not self.prompt.strip()
+                or self.sections
+                or self.answers
+            ):
+                raise ValueError("invalid direct input")
+            return self
+        if not self.sections or not self.answers:
+            raise ValueError("questionnaire requires submissions")
         keys = {s.key for s in self.sections}
         if len(keys) != len(self.sections) or len({s.title for s in self.sections}) != len(keys):
             raise ValueError("duplicate section")
@@ -86,16 +102,19 @@ class Conflict(Contract):
     basis: Literal["MAJORITY", "TIE", "FEASIBILITY"]
 
 
-class Proposal(Contract):
+class ProposalDraft(Contract):
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     action: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=250)]
     reasons: list[Line] = Field(min_length=1, max_length=4)
-    evidence: list[Evidence] = Field(min_length=1, max_length=6)
     warnings: list[
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
     ] = Field(max_length=6)
-    mode: Literal["LIVE", "DEGRADED", "DEMO"]
     conflicts: list[Conflict]
+
+
+class Proposal(ProposalDraft):
+    evidence: list[Evidence] = Field(min_length=1, max_length=6)
+    mode: Literal["LIVE", "DEGRADED", "DEMO"]
 
     @model_validator(mode="after")
     def validate_sources(self) -> Self:

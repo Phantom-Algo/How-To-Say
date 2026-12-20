@@ -71,14 +71,18 @@ public final class RoomResponseAssembler {
     private static RoundResponse round(RoomView view) {
         var r = view.shared().current();
         if (r == null) return null;
-        var sections = r.questionnaire().sections().stream()
+        boolean direct = r.questionnaire() == null;
+        var questionnaire = direct ? r.template() : r.questionnaire();
+        var sections = questionnaire == null ? null : questionnaire.sections().stream()
                 .map(s -> new RoundResponse.Section(s.key(), s.title())).toList();
-        var config = new RoundResponse.Config(r.prompt(), r.notice(), sections, r.collectSeconds());
+        var config = direct ? new RoundResponse.Config("DIRECT", r.prompt(), r.notice(), null, null)
+                : new RoundResponse.Config("QUESTIONNAIRE", r.prompt(), r.notice(), sections, r.collectSeconds());
+        var template = direct && sections != null ? new RoundResponse.Template(sections, r.collectSeconds()) : null;
         var t = r.tally();
         return new RoundResponse(r.roundId(), r.number(), r.phase(), config, r.promptRev(), r.noticeRev(),
                 r.eligibleCount(), r.deadlineAt(), view.submitted(), view.voted(),
                 r.proposal() == null ? null : ProposalResponseAssembler.toResponse(r.proposal()),
                 t == null ? null : new TallyResponse(t.yes(), t.no(), t.missed(), t.passed()),
-                r.failure(), r.canRetry(), view.eligible(), r.goal());
+                r.failure(), r.canRetry(), view.eligible(), r.goal(), template);
     }
 }

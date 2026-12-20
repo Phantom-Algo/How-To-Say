@@ -14,10 +14,29 @@ agent_runs = sa.Table(
     sa.Column("result_code", sa.String(32), nullable=False),
     sa.Column("elapsed_ms", mysql.INTEGER(unsigned=True), nullable=False),
     sa.Column("tool_counts", sa.JSON, nullable=False),
+    sa.Column("input_tokens", mysql.INTEGER(unsigned=True), nullable=False, server_default="0"),
+    sa.Column("output_tokens", mysql.INTEGER(unsigned=True), nullable=False, server_default="0"),
     mysql_engine="InnoDB",
     mysql_charset="utf8mb4",
     mysql_collate="utf8mb4_0900_bin",
 )
+
+
+agent_turns = sa.Table(
+    "agent_turns",
+    metadata,
+    sa.Column("job_id", sa.String(64), primary_key=True),
+    sa.Column("session_id", sa.String(64), nullable=False),
+    sa.Column("parent_job_id", sa.String(64), nullable=False),
+    sa.Column("messages_json", sa.JSON, nullable=False),
+    sa.Column(
+        "created_at", sa.DateTime, nullable=False, server_default=sa.func.current_timestamp()
+    ),
+    mysql_engine="InnoDB",
+    mysql_charset="utf8mb4",
+    mysql_collate="utf8mb4_0900_bin",
+)
+sa.Index("ix_agent_turns_session", agent_turns.c.session_id)
 
 
 def agent_engine(settings: DatabaseSettings) -> AsyncEngine:

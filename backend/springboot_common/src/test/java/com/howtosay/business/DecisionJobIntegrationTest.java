@@ -3,6 +3,13 @@ package com.howtosay.business;
 import com.howtosay.business.common.error.BusinessException;
 import com.howtosay.business.common.error.ErrorCodeEnum;
 import com.howtosay.business.infrastructure.security.SessionTokens;
+import com.howtosay.business.infrastructure.schedule.HistoryCleanup;
+import com.howtosay.business.modules.decision.infrastructure.client.GrpcDecisionGateway;
+import com.howtosay.business.modules.room.domain.repository.RoomRepository;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import static org.mockito.Mockito.*;
 import com.howtosay.business.modules.decision.app.cmd.DecisionJobService;
 import com.howtosay.business.modules.decision.domain.value.DecisionInput;
 import com.howtosay.business.modules.decision.domain.value.Proposal;
@@ -17,6 +24,10 @@ import com.howtosay.business.modules.round.app.cmd.RoundCommandService;
 import com.howtosay.business.modules.round.assembler.RoundCommandAssembler;
 import com.howtosay.business.modules.round.dto.cmd.RoundCommand;
 import com.howtosay.business.modules.round.dto.req.StartRoundRequest;
+import com.howtosay.business.modules.decision.infrastructure.client.DecisionProtoAdapter;
+import com.howtosay.business.modules.round.app.query.RoundQueryService;
+import com.howtosay.business.modules.round.dto.query.PreviousAnswerQuery;
+import com.howtosay.business.modules.round.dto.req.StartDirectRequest;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -34,6 +45,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = {
@@ -50,9 +62,13 @@ class DecisionJobIntegrationTest {
     @Autowired RoomCommandService roomCommands;
     @Autowired RoomQueryService roomQueries;
     @Autowired RoundCommandService roundCommands;
+    @Autowired RoundQueryService roundQueries;
     @Autowired DecisionJobService jobs;
     @Autowired SessionTokens tokens;
     @Autowired MockMvc mvc;
+    @Autowired RoomRepository rooms;
+    @Autowired PlatformTransactionManager transactions;
+    @Autowired ThreadPoolTaskExecutor decisionExecutor;
 
     record TestUser(String id, String username) {}
     record Setup(TestUser owner, TestUser b, TestUser c, TestUser d, String roomId, String roundId, String jobId) {}
@@ -60,6 +76,7 @@ class DecisionJobIntegrationTest {
     @BeforeEach
     @AfterEach
     void cleanDatabase() {
+        jdbc.execute("DELETE FROM agent_history_cleanup");
         jdbc.execute("DELETE FROM join_requests");
         jdbc.execute("DELETE FROM answer_reuse");
         jdbc.execute("DELETE FROM answers");
@@ -314,6 +331,148 @@ class DecisionJobIntegrationTest {
                 .isEqualTo("FAILED");
         assertThat(jdbc.queryForObject("SELECT error_code FROM decision_jobs WHERE job_id = ?",
                 String.class, s.jobId())).isEqualTo("INVALID_RESULT");
+    }
+
+    @Test
+    void ownerCanContinueRetryVoteClearAndReuseTheLastQuestionnaire() throws Exception {
+        Setup s = setup();
+        var owner = new RoomCommand(s.owner().id(), s.roomId());
+        var member = new RoomCommand(s.b().id(), s.roomId());
+        DecisionInput first = jobs.claimNext().orElseThrow();
+        assertThat(first.parentJobId()).isEmpty();
+        assertThat(first.sessionId()).isNotBlank();
+        jobs.complete(first.jobId(), proposal("一"));
+        String base = "/api/v1/rooms/" + s.roomId();
+        Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        String auth = "Bearer " + tokens.issue(owner.userId(), now, now.plusSeconds(3600));
+        var body = """
+                {"previous_round_id":"%s","expected_goal":"今晚去哪吃","prompt":"  提示  "}
+                """.formatted(s.roundId());
+        mvc.perform(post(base + "/rounds/direct").header("Authorization", auth)
+                        .contentType("application/json").content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.current.phase").value("DECIDING"))
+                .andExpect(jsonPath("$.current.config.type").value("DIRECT"))
+                .andExpect(jsonPath("$.current.config.prompt").value("提示"))
+                .andExpect(jsonPath("$.current.config.notice").value("公告"))
+                .andExpect(jsonPath("$.current.config.sections").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.current.questionnaire_template.sections[0].title").value("想要的"))
+                .andExpect(jsonPath("$.current.eligible").value(true))
+                .andExpect(jsonPath("$.agent_session_id").doesNotHaveJsonPath());
+        mvc.perform(post(base + "/rounds/direct").header("Authorization", auth)
+                        .contentType("application/json").content(body))
+                .andExpect(status().isConflict());
+        assertBusiness(() -> roomCommands.clearAgentHistory(owner), ErrorCodeEnum.BAD_PHASE);
+        String roundId = roomQueries.getRoom(new RoomQuery(owner.userId(), s.roomId())).shared().current().roundId();
+        var round = new RoundCommand(owner.userId(), s.roomId(), roundId);
+        DecisionInput second = jobs.claimNext().orElseThrow();
+        var encoded = DecisionProtoAdapter.encode(second);
+        assertThat(encoded.getInputType().name()).isEqualTo("DIRECT");
+        assertThat(encoded.getSectionsCount() + encoded.getAnswersCount()).isZero();
+        assertThat(encoded.getSessionId()).isEqualTo(first.sessionId());
+        assertThat(encoded.getParentJobId()).isEqualTo(first.jobId());
+        jobs.fail(second.jobId(), new DecisionException(FailureEnum.TIMEOUT, true));
+        roundCommands.retryDecision(round);
+        DecisionInput retry = jobs.claimNext().orElseThrow();
+        assertThat(retry.asOf()).isEqualTo(second.asOf());
+        assertThat(retry.parentJobId()).isEqualTo(first.jobId());
+        jobs.complete(second.jobId(), proposal("丢弃"));
+        jobs.complete(retry.jobId(), proposal("重试"));
+        assertThat(jdbc.queryForList("SELECT kind FROM room_events WHERE round_id=? ORDER BY seq",
+                String.class, roundId)).containsExactly("PROMPT", "DECIDING", "FAILED", "DECIDING", "PUBLISHED");
+        roundCommands.startVote(round, 60);
+        assertBusiness(() -> roomCommands.clearAgentHistory(owner), ErrorCodeEnum.BAD_PHASE);
+        roundCommands.endVote(round);
+        var next = RoundCommandAssembler.direct(owner.userId(), s.roomId(),
+                new StartDirectRequest(roundId, "今晚去哪吃", "明天"));
+        roundCommands.startRound(next);
+        var third = jobs.claimNext().orElseThrow();
+        assertThat(third.parentJobId()).isEqualTo(retry.jobId());
+        jobs.complete(third.jobId(), proposal("三"));
+        assertBusiness(() -> roomCommands.clearAgentHistory(member), ErrorCodeEnum.FORBIDDEN);
+        var before = roomQueries.getRoom(new RoomQuery(owner.userId(), s.roomId())).shared();
+        mvc.perform(delete(base + "/agent-history").header("Authorization", auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.current.config.notice").value("公告"))
+                .andExpect(jsonPath("$.current.proposal.title").value("三"))
+                .andExpect(jsonPath("$.last_event_seq").value(before.lastEventSeq()));
+        assertThat(jdbc.queryForList("SELECT session_id FROM agent_history_cleanup", String.class))
+                .containsExactly(first.sessionId());
+        var request = new StartRoundRequest(before.current().roundId(), "今晚去哪吃",
+                new StartRoundRequest.Config("", "公告",
+                        List.of(new StartRoundRequest.Section("new", "想要的")), 300));
+        roundCommands.startRound(RoundCommandAssembler.start(owner.userId(), s.roomId(), request));
+        var current = roomQueries.getRoom(new RoomQuery(owner.userId(), s.roomId())).shared().current();
+        var previous = roundQueries.previousAnswer(new PreviousAnswerQuery(owner.userId(), s.roomId(), current.roundId()));
+        assertThat(previous.sourceRoundId()).isEqualTo(s.roundId());
+        assertThat(previous.entries().getFirst().text()).isEqualTo("清淡");
+        assertThat(jdbc.queryForList("SELECT kind FROM room_events WHERE round_id=?",
+                String.class, current.roundId())).containsExactly("COLLECTING");
+        var reopened = new RoundCommand(owner.userId(), s.roomId(), current.roundId());
+        roundCommands.submitAnswer(reopened, previous.entries());
+        roundCommands.endCollection(reopened);
+        DecisionInput fresh = jobs.claimNext().orElseThrow();
+        assertThat(fresh.sessionId()).isNotEqualTo(first.sessionId());
+        assertThat(fresh.parentJobId()).isEmpty();
+        roomCommands.leaveRoom(owner);
+        jobs.complete(fresh.jobId(), proposal("解散后"));
+        assertThat(jdbc.queryForList("SELECT session_id FROM agent_history_cleanup", String.class))
+                .containsExactlyInAnyOrder(first.sessionId(), fresh.sessionId());
+    }
+
+    @Test
+    void firstDirectRequiresOwnerNonblankInputAndEligibleRoom() {
+        var owner = user("owner");
+        var member = user("member");
+        var roomId = roomCommands.createRoom(owner.id(), "读书会");
+        var request = new StartDirectRequest(null, "读书会", "讨论科幻");
+        var direct = RoundCommandAssembler.direct(owner.id(), roomId, request);
+        assertBusiness(() -> RoundCommandAssembler.direct(owner.id(), roomId,
+                new StartDirectRequest(null, "读书会", "　 ")), ErrorCodeEnum.INVALID_INPUT);
+        assertBusiness(() -> roundCommands.startRound(direct), ErrorCodeEnum.TOO_FEW_MEMBERS);
+        for (TestUser user : List.of(member, user("other"))) {
+            jdbc.update("INSERT INTO room_members(room_id,user_id,membership_epoch,joined_after_seq) VALUES(?,?,1,0)",
+                    roomId, user.id());
+        }
+        assertBusiness(() -> roundCommands.startRound(RoundCommandAssembler.direct(member.id(), roomId, request)),
+                ErrorCodeEnum.FORBIDDEN);
+        roundCommands.startRound(direct);
+        var job = jobs.claimNext().orElseThrow();
+        assertThat(job.parentJobId()).isEmpty();
+        jobs.fail(job.jobId(), new DecisionException(FailureEnum.TIMEOUT, true));
+        roomCommands.clearAgentHistory(new RoomCommand(owner.id(), roomId));
+        var current = roomQueries.getRoom(new RoomQuery(owner.id(), roomId)).shared().current();
+        assertThat(current.notice()).isEmpty();
+        assertThat(current.template()).isNull();
+        assertThat(current.canRetry()).isFalse();
+        assertBusiness(() -> roundCommands.retryDecision(new RoundCommand(owner.id(), roomId, current.roundId())),
+                ErrorCodeEnum.BAD_PHASE);
+    }
+
+    @Test
+    void rollbackAndCleanupRecoveryNeverAdvanceOrDeleteTheNewSession() {
+        Setup s = setup();
+        var owner = new RoomCommand(s.owner().id(), s.roomId());
+        var first = jobs.claimNext().orElseThrow();
+        new TransactionTemplate(transactions).executeWithoutResult(tx -> {
+            jobs.complete(first.jobId(), proposal("回滚"));
+            assertThat(rooms.findById(s.roomId()).orElseThrow().agentHeadJobId()).isEqualTo(first.jobId());
+            tx.setRollbackOnly();
+        });
+        assertThat(rooms.findById(s.roomId()).orElseThrow().agentHeadJobId()).isNull();
+        jobs.complete(first.jobId(), proposal("成功"));
+        roomCommands.clearAgentHistory(owner);
+        String current = rooms.findById(s.roomId()).orElseThrow().agentSessionId();
+        var gateway = mock(GrpcDecisionGateway.class);
+        doThrow(io.grpc.Status.UNAVAILABLE.asRuntimeException()).doNothing()
+                .when(gateway).clearHistory(first.sessionId());
+        new HistoryCleanup(rooms, gateway, decisionExecutor).runOnce();
+        assertThat(rooms.pendingCleanup()).containsExactly(first.sessionId());
+        new HistoryCleanup(rooms, gateway, decisionExecutor).runOnce();
+        assertThat(rooms.pendingCleanup()).isEmpty();
+        verify(gateway, times(2)).clearHistory(first.sessionId());
+        verify(gateway, never()).clearHistory(current);
+        assertThat(rooms.findById(s.roomId()).orElseThrow().agentSessionId()).isEqualTo(current);
     }
 
     @Test

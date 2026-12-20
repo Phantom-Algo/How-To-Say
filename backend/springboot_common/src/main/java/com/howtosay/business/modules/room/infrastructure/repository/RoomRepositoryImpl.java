@@ -62,6 +62,31 @@ public class RoomRepositoryImpl implements RoomRepository {
     }
 
     @Override
+    public void setSession(String roomId, String sessionId) {
+        rooms.setSession(roomId, sessionId);
+    }
+
+    @Override
+    public void publishHead(String roomId, String jobId) {
+        rooms.publishHead(roomId, jobId);
+    }
+
+    @Override
+    public void retireSession(Room room) {
+        if (room.agentSessionId() != null) rooms.enqueueCleanup(room.agentSessionId());
+    }
+
+    @Override
+    public List<String> pendingCleanup() {
+        return rooms.pendingCleanup();
+    }
+
+    @Override
+    public void finishCleanup(String sessionId) {
+        rooms.finishCleanup(sessionId);
+    }
+
+    @Override
     public void bumpRevision(String roomId) {
         if (rooms.bumpRevision(roomId) != 1) {
             throw new BusinessException(ErrorCodeEnum.NOT_FOUND);

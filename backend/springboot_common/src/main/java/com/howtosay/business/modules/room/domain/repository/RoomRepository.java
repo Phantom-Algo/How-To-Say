@@ -14,6 +14,11 @@ public interface RoomRepository {
     int clearExpiredCodes(Instant now);
     void updateGoal(String roomId, String goal);
     void activateRound(String roomId, String roundId);
+    void setSession(String roomId, String sessionId);
+    void publishHead(String roomId, String jobId);
+    void retireSession(Room room);
+    List<String> pendingCleanup();
+    void finishCleanup(String sessionId);
     void bumpRevision(String roomId);
     void dissolve(String roomId, Instant now);
     List<JoinedRoom> findJoinedRooms(String userId);

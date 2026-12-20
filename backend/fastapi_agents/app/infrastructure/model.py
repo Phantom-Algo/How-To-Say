@@ -1,8 +1,8 @@
-"""I6 factory for a future DecisionEngine. The demo never creates a model client."""
+"""DeepSeek Responses API configuration for a single decision."""
 
 from contextlib import asynccontextmanager
 
-from agents import ModelSettings, OpenAIChatCompletionsModel, RunConfig, set_tracing_disabled
+from agents import ModelSettings, OpenAIResponsesModel, RunConfig
 from openai import AsyncOpenAI
 
 from app.common.config import Settings
@@ -10,16 +10,16 @@ from app.common.config import Settings
 
 @asynccontextmanager
 async def model_runtime(settings: Settings):
-    if not settings.deepseek_api_key:
-        raise ValueError("DEEPSEEK_API_KEY is required for model calls")
-    set_tracing_disabled(True)
     async with AsyncOpenAI(
-        base_url="https://api.deepseek.com",
+        base_url=str(settings.deepseek_base_url),
         api_key=settings.deepseek_api_key.get_secret_value(),
         max_retries=0,
     ) as client:
         yield RunConfig(
-            model=OpenAIChatCompletionsModel(model=settings.model_name, openai_client=client),
-            model_settings=ModelSettings(extra_body={"thinking": {"type": "disabled"}}),
+            model=OpenAIResponsesModel(model=settings.model_name, openai_client=client),
+            model_settings=ModelSettings(
+                reasoning={"effort": settings.deepseek_reasoning_effort},
+                store=False,
+            ),
             tracing_disabled=True,
         )

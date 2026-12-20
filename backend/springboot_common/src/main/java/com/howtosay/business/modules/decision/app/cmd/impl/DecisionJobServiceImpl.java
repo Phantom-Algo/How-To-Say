@@ -1,6 +1,8 @@
 package com.howtosay.business.modules.decision.app.cmd.impl;
 
 import com.howtosay.business.common.error.BusinessException;
+import com.howtosay.business.common.utils.IdUtils;
+import com.howtosay.business.modules.decision.enums.ModeEnum;
 import com.howtosay.business.infrastructure.db.DatabaseClock;
 import com.howtosay.business.modules.decision.app.cmd.DecisionJobService;
 import com.howtosay.business.modules.decision.domain.repository.DecisionJobRepository;
@@ -87,9 +89,16 @@ public class DecisionJobServiceImpl implements DecisionJobService {
         Instant now = clock.now();
         if (!jobs.markRunning(candidate.jobId(), now.plus(LEASE))) return Optional.empty();
         try {
-            List<List<Questionnaire.Entry>> entries = answers.findEntriesByRound(candidate.roundId());
+            String session = room.agentSessionId();
+            if (session == null) {
+                session = IdUtils.newId();
+                rooms.setSession(room.roomId(), session);
+            }
+            List<List<Questionnaire.Entry>> entries = round.questionnaire() == null
+                    ? List.of() : answers.findEntriesByRound(candidate.roundId());
             DecisionInput input = new DecisionInput(candidate.jobId(), round.goal(), round.prompt(),
-                    round.questionnaire(), entries, round.collectionClosedAt());
+                    round.questionnaire(), entries, round.collectionClosedAt(),
+                    session, room.agentHeadJobId() == null ? "" : room.agentHeadJobId());
             return Optional.of(input);
         } catch (BusinessException | IllegalArgumentException | IllegalStateException invalid) {
             failLocked(room, round, locked, new DecisionException(FailureEnum.INVALID_RESULT, false), now);
@@ -126,7 +135,11 @@ public class DecisionJobServiceImpl implements DecisionJobService {
         appendEvent(room.roomId(), meta.roundId(), EventKindEnum.PUBLISHED, "提案已生成，请查看",
                 now, proposalJson, null);
         answers.deleteByRound(meta.roundId());
-        rooms.bumpRevision(room.roomId());
+        if (proposal.mode() == ModeEnum.DEMO) {
+            rooms.bumpRevision(room.roomId());
+        } else {
+            rooms.publishHead(room.roomId(), jobId);
+        }
     }
 
     @Override

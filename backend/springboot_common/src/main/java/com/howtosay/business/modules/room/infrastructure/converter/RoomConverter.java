@@ -26,7 +26,8 @@ public final class RoomConverter {
         if (row == null) return null;
         return new Room(row.roomId, row.ownerId, row.goal, row.code, fromDb(row.codeExpiresAt),
                 row.currentRoundId, row.revision == null ? 0 : row.revision,
-                row.lastEventSeq == null ? 0L : row.lastEventSeq, fromDb(row.dissolvedAt));
+                row.lastEventSeq == null ? 0L : row.lastEventSeq, fromDb(row.dissolvedAt),
+                row.agentSessionId, row.agentHeadJobId);
     }
 
     public static RoomDO toDo(Room room) {
@@ -37,6 +38,8 @@ public final class RoomConverter {
         row.code = room.code();
         row.codeExpiresAt = toDb(room.codeExpiresAt());
         row.currentRoundId = room.currentRoundId();
+        row.agentSessionId = room.agentSessionId();
+        row.agentHeadJobId = room.agentHeadJobId();
         row.revision = room.revision();
         row.lastEventSeq = room.lastEventSeq();
         row.dissolvedAt = toDb(room.dissolvedAt());

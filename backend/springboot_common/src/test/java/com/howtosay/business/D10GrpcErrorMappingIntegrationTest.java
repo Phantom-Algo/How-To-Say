@@ -272,7 +272,7 @@ class D10GrpcErrorMappingIntegrationTest {
             when(stub.withDeadlineAfter(50, TimeUnit.SECONDS)).thenReturn(stub);
             when(stub.decide(any(DecisionRequest.class)))
                     .thenThrow(Status.fromCode(scenario.code()).withDescription(secret).asRuntimeException());
-            var grpc = new GrpcDecisionGateway(stub);
+            var grpc = new GrpcDecisionGateway(stub, 50);
 
             assertThatThrownBy(() -> grpc.decide(sampleInput()))
                     .isInstanceOfSatisfying(DecisionException.class, error -> {

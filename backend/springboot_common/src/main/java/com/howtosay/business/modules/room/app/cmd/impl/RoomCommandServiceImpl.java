@@ -18,6 +18,9 @@ import com.howtosay.business.modules.room.dto.result.ApplicationResult;
 import com.howtosay.business.modules.room.enums.DepartureEnum;
 import com.howtosay.business.modules.room.enums.RequestStatusEnum;
 import com.howtosay.business.modules.room.enums.ReviewEnum;
+import com.howtosay.business.modules.round.domain.repository.AnswerRepository;
+import com.howtosay.business.modules.round.domain.repository.RoundWorkRepository;
+import com.howtosay.business.modules.round.enums.PhaseEnum;
 import java.time.Instant;
 import java.util.Optional;
 import org.springframework.dao.DuplicateKeyException;
@@ -34,15 +37,38 @@ public class RoomCommandServiceImpl implements RoomCommandService {
     private final JoinRequestRepository requests;
     private final RoomCleanupPort cleanup;
     private final DatabaseClock clock;
+    private final RoundWorkRepository rounds;
+    private final AnswerRepository answers;
 
     public RoomCommandServiceImpl(RoomRepository rooms, RoomMemberRepository members,
                                   JoinRequestRepository requests, RoomCleanupPort cleanup,
-                                  DatabaseClock clock) {
+                                  DatabaseClock clock, RoundWorkRepository rounds, AnswerRepository answers) {
+        this.rounds = rounds;
+        this.answers = answers;
         this.rooms = rooms;
         this.members = members;
         this.requests = requests;
         this.cleanup = cleanup;
         this.clock = clock;
+    }
+
+    @Override
+    @Transactional
+    public void clearAgentHistory(RoomCommand command) {
+        Room room = requireLockedRoom(command.roomId());
+        requireOwner(command.userId(), room);
+        if (room.currentRoundId() != null) {
+            var round = rounds.lockById(room.roomId(), room.currentRoundId())
+                    .orElseThrow(() -> new BusinessException(ErrorCodeEnum.NOT_FOUND));
+            if (!round.phase().allowsNextRound()) throw new BusinessException(ErrorCodeEnum.BAD_PHASE);
+            if (round.phase() == PhaseEnum.FAILED && round.canRetry()) {
+                rounds.markFailed(round.roundId(), round.failure().name(), false);
+                answers.deleteByRound(round.roundId());
+            }
+        }
+        rooms.retireSession(room);
+        rooms.setSession(room.roomId(), IdUtils.newId());
+        rooms.bumpRevision(room.roomId());
     }
 
     @Override
@@ -61,7 +87,7 @@ public class RoomCommandServiceImpl implements RoomCommandService {
         for (int attempt = 0; attempt < CODE_RETRY_LIMIT; attempt++) {
             String code = IdUtils.sixDigits();
             Room room = new Room(roomId, userId, goal, code, now.plus(RoomPolicy.CODE_TTL),
-                    null, 0, 0, null);
+                    null, 0, 0, null, null, null);
             try {
                 rooms.insert(room);
                 return;
@@ -158,6 +184,7 @@ public class RoomCommandServiceImpl implements RoomCommandService {
         Room room = requireLockedRoom(command.roomId());
         Instant now = clock.now();
         if (command.userId().equals(room.ownerId())) {
+            rooms.retireSession(room);
             rooms.dissolve(room.roomId(), now);
             cleanup.dissolveRoomData(room.roomId());
             return DepartureEnum.DISSOLVED;

@@ -13,6 +13,7 @@ import com.howtosay.business.modules.round.dto.req.BallotRequest;
 import com.howtosay.business.modules.round.dto.req.StartRoundRequest;
 import com.howtosay.business.modules.round.dto.req.StartVoteRequest;
 import com.howtosay.business.modules.round.dto.resp.PreviousAnswerResponse;
+import com.howtosay.business.modules.round.dto.req.StartDirectRequest;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,6 +29,14 @@ import static com.howtosay.business.modules.room.assembler.RoomResponseAssembler
 @RequestMapping("/api/v1/rooms/{room_id}/rounds")
 public record RoundController(RoundCommandService commands, RoundQueryService roundQueries,
                               RoomQueryService roomQueries) implements RoundApi {
+    @Override
+    @PostMapping("/direct")
+    public RoomResponse startDirect(Principal actor, @PathVariable("room_id") String roomId,
+                                    @Valid @RequestBody StartDirectRequest input) {
+        commands.startRound(RoundCommandAssembler.direct(actor.getName(), roomId, input));
+        return room(actor, roomId);
+    }
+
     @PostMapping
     public RoomResponse startRound(Principal actor, @PathVariable("room_id") String roomId,
                                    @Valid @RequestBody StartRoundRequest input) {

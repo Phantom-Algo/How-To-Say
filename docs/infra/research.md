@@ -1,8 +1,8 @@
 # Agent 与外部服务调研｜2026-12-19
 
-**运行方案**　C 在 FastAPI 进程内使用 OpenAI Agents SDK。模型默认通过 Chat Completions 接入 DeepSeek Flash。高德官方 MCP 负责搜索、步行路线和天气概况。需要逐小时降水概率时，Agent 调用本地工具查询 Open-Meteo。外部访问全部由 C 发起。
+**运行方案**　C 在 FastAPI 进程内使用 OpenAI Agents SDK。阶段一通过 [Responses API](https://api-docs.deepseek.com/zh-cn/guides/responses_api/) 接入 DeepSeek。后续由高德官方 MCP 负责搜索、步行路线和天气概况。需要逐小时降水概率时，Agent 调用本地工具查询 Open-Meteo。外部访问全部由 C 发起。
 
-已在当前环境用公开参考点请求一次 Open-Meteo，返回上海时区、24 个整点和 24 个降水概率值。没有使用个人付费凭证，未验证团队高德账户、模型账户、SDK 组合或端到端时延。
+已在当前环境用公开参考点请求一次 Open-Meteo，返回上海时区、24 个整点和 24 个降水概率值。真实工具链路仍待验证。
 
 ## 1. Agent 运行框架
 
@@ -10,7 +10,7 @@
 
 | 方案 | 能直接复用 | 三天内的实际代价与结论 |
 |---|---|---|
-| **[OpenAI Agents SDK](https://github.com/openai/openai-agents-python)** | [Runner 工具循环](https://openai.github.io/openai-agents-python/running_agents/)、[Streamable HTTP 与 stdio MCP](https://openai.github.io/openai-agents-python/mcp/)、函数工具与 [Chat Completions 适配](https://openai.github.io/openai-agents-python/models/) | 已选用。Python 进程内执行，MIT。可显式注入兼容端点。第三方模型未必支持严格 JSON Schema，必须测试工具参数和终止方式。关闭[默认跟踪](https://openai.github.io/openai-agents-python/tracing/) |
+| **[OpenAI Agents SDK](https://github.com/openai/openai-agents-python)** | [Runner 工具循环](https://openai.github.io/openai-agents-python/running_agents/)、[Streamable HTTP 与 stdio MCP](https://openai.github.io/openai-agents-python/mcp/)、函数工具与 [Responses 适配](https://openai.github.io/openai-agents-python/models/) | 已选用。Python 进程内执行，MIT。可显式注入兼容端点。第三方模型未必支持严格 JSON Schema，必须测试工具参数和终止方式。关闭[默认跟踪](https://openai.github.io/openai-agents-python/tracing/) |
 | **[DeepSeek Harness / dsh](https://github.com/deepseek-ai/deepseek-harness)** | [headless 单任务、标准输入和退出码](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/bundle/headless/README.md)，[按配置启用 MCP](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/mcp.md) | MIT，需 Node.js 和模型凭据。原型可用 Python 异步子进程启动 `dsh --profile headless`，从 stdin 传数据，禁止拼 shell。每轮独立临时工作区和会话，禁文件、终端和写操作，不采集 stderr 推理内容。若无法证明权限与留存隔离，限用于合成数据原型 |
 | **[Pydantic AI](https://ai.pydantic.dev/agent/)** | `Agent.run`、[类型化输出及验证](https://ai.pydantic.dev/output/)、[MCPToolset](https://ai.pydantic.dev/mcp/client/) | Python 备选。适合把返回模型当核心契约，需锁定 FastMCP 与模型适配版本。与当前 Runner 的工具注册方式不同 |
 | **[Qwen-Agent](https://github.com/QwenLM/Qwen-Agent)** | Assistant、函数调用、MCP 示例及现成循环 | 适合已有通义模型账户的项目。只装所需工具，关闭代码解释器。更换模型时复测工具格式，C 负责结构校验 |
@@ -18,9 +18,9 @@
 
 **运行配置**
 
-1. 安装 `openai-agents`、`openai`、`mcp`、`pydantic`，与 FastAPI 在 C 的独立虚拟环境中解析依赖并锁版。使用 `AsyncOpenAI(base_url="https://api.deepseek.com", api_key=..., max_retries=0)` 注入 `OpenAIChatCompletionsModel`，模型名 `deepseek-flash`。优先按[非思考模式工具调用示例](https://api-docs.deepseek.com/zh-cn/guides/tool_calls/)传 `extra_body={"thinking":{"type":"disabled"}}`，减少回传上下文和等待时间。ReAct 的关键是工具观察驱动下一步，与是否展示思维过程无关。
-2. RPC 层控制 45 秒总超时。调用 `Runner.run` 时使用 `RunConfig(tracing_disabled=True)`。在 Agent 上注册官方 MCP 连接和本地函数工具。API Key 由 C 管理。
-3. 先让模型根据前一项工具的结果选择下一次调用，再让模型返回 JSON 文本，用 Pydantic 验证。若供应方不支持 SDK 严格输出，可用 `strict_mode=False` 的函数工具接收终稿，通过 [StopAtTools](https://openai.github.io/openai-agents-python/ref/agent/) 在指定函数后终止，C 仍须复验。禁用不支持的可选参数，禁止降级成纯文本猜测地点。
+1. [模型运行配置](../../backend/fastapi_agents/README.md#决策引擎) 由 C 的 Settings 读取。AsyncOpenAI 使用配置的基础地址、凭据和零重试，OpenAIResponsesModel 传递模型 ID 与 `reasoning.effort`，关闭响应存储和追踪。
+2. LiveEngine 先恢复有效历史，再追加含目标、公开提示与上海时区时间的群主消息。问卷轮随后发送按题名组织的匿名批次。Runner 以 ProposalDraft 的 JSON Schema 请求结构化结果。模型输出经过校验后，由 C 生成 group 证据、选择模式并构建 Proposal。SDK 回调按请求累计输入、输出 Token，缓存和推理子项已包含在相应总数中。
+3. 后续在 Agent 上注册官方 MCP 连接和本地函数工具。让模型根据前一项工具的观察继续调用，最终由 C 核对提案和证据。
 4. 用合成偏好和真实公共地标连续运行三次“查候选 → 根据返回的坐标查步行 → 产出合格 JSON”。若模型兼容性有问题，先检查工具参数和模型设置，保留 SDK、gRPC 和 I5 消息格式。
 
 ## 2. 场景服务与接入方式
@@ -36,7 +36,7 @@
 
 ## 3. I6–I8 调用手册
 
-**I6 模型**　C → DeepSeek `POST /chat/completions`，只传本轮脱敏输入、允许的工具定义和裁剪后的观察。请求体、完整 URL 和第三方响应不进日志。模型只负责理解和选择，不带数据库凭证。
+**I6 模型**　C → DeepSeek `POST /responses`，传一次固定指令、已公示分支的历史消息、本轮群主要求、可选匿名问卷和提案结构。请求体、完整 URL 和第三方响应不进日志。模型只负责理解和选择，不带数据库凭证。
 
 **I7 工具注册**　按服务商是否提供官方 MCP 选择一种接入方式。C 负责连接、鉴权和结果验证，B 只接收提案。
 

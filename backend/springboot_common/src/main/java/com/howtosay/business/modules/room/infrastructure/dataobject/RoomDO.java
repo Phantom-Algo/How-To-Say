@@ -12,6 +12,8 @@ public class RoomDO {
     public String code;
     public LocalDateTime codeExpiresAt;
     public String currentRoundId;
+    public String agentSessionId;
+    public String agentHeadJobId;
     public Integer revision;
     public Long lastEventSeq;
     public LocalDateTime dissolvedAt;

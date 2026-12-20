@@ -3,6 +3,7 @@ syntax = "proto3";
 package howtosay.agent.v1;
 
 import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
 
 option java_multiple_files = true;
 option java_package = "com.howtosay.agent.v1";
@@ -10,16 +11,28 @@ option java_outer_classname = "DecisionProto";
 
 // I5 仅供业务后端调用。鉴权、截止时间和错误映射见 contracts.md。
 service DecisionService {
+  rpc ClearHistory(ClearHistoryRequest) returns (google.protobuf.Empty);
   rpc Decide(DecisionRequest) returns (DecisionResult);
 }
 
+message ClearHistoryRequest {
+  string session_id = 1;
+}
+
 message DecisionRequest {
+  enum InputType {
+    QUESTIONNAIRE = 0;
+    DIRECT = 1;
+  }
   string job_id = 1;  // 1–64 字，单次任务随机 ID
   string goal = 2;    // 本轮目标，1–500 字
   string prompt = 3;  // 公开提示词，0–1000 字
-  repeated Section sections = 4;  // 1–10 题
-  repeated Answer answers = 5;    // 1–200 份，去标识并打乱
-  google.protobuf.Timestamp as_of = 6;  // 收集结束时刻，重试沿用
+  repeated Section sections = 4;  // 问卷 1–10 题，DIRECT 为空
+  repeated Answer answers = 5;    // DIRECT 为空，问卷 1–200 份，去标识并打乱
+  google.protobuf.Timestamp as_of = 6;  // 收集结束或直接发送时刻，重试沿用
+  string session_id = 7;  // 旧单次问卷可省略
+  string parent_job_id = 8;  // 当前会话已公示的最近一次真实决策
+  InputType input_type = 9;
 }
 
 message Section {

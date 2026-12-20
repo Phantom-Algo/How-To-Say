@@ -6,17 +6,21 @@
 
 ## Flyway 业务库迁移
 
-1. 在 MySQL 中预建 `hts_business`，配置本目录的 `.env`。首次启动自动执行 [V1__init_business.sql](src/main/resources/db/migration/V1__init_business.sql)，创建 11 张业务表。Flyway 在同库的 `flyway_schema_history` 中记录版本与校验和。
-2. 后续修改在同一目录新增脚本，例如 `V2__add_room_index.sql`。并行开发时先协调版本号，合并前确认没有重号。已经应用的脚本保持不变。迁移只操作当前数据源，脚本中不切库。
+1. 在 MySQL 中预建 `hts_business`，配置本目录的 `.env`。首次启动自动执行 [V1__init_business.sql](src/main/resources/db/migration/V1__init_business.sql)，创建 11 张业务表。[V2](src/main/resources/db/migration/V2__agent_history.sql#L1) 给 rooms 增加会话和有效父任务，并创建 agent_history_cleanup。Flyway 在同库的 `flyway_schema_history` 中记录版本与校验和。
+2. 后续修改在同一目录新增脚本，例如 `V3__add_room_index.sql`。并行开发时先协调版本号，合并前确认没有重号。已经应用的脚本保持不变。迁移只操作当前数据源，脚本中不切库。
 3. 再次启动会校验历史并执行待处理版本。默认禁止 clean 和自动 baseline。若已有手工建表且无历史记录，先备份并逐项核对结构，再制定接管方案。不要直接删除表或跳过校验。
 
-普通 `mvn test` 和 gRPC 联调不迁移数据库。运行下列命令会对当前配置的业务库应用待执行迁移，再检查历史记录和业务表。
+集成测试会迁移并清空专用库 `hts_business_test` 中的测试数据，需提前创建空库。运行下列命令会对当前配置的业务库应用待执行迁移，再检查历史记录和业务表。
 
 ```sh
 mvn -Dhts.mysql.smoke=true -Dtest=FlywayMigrationTest test
 ```
 
-本机 MySQL 9.4.0 在 Spring Boot 3.5.16 管理的 Flyway 11.7.2 下会出现版本兼容性警告。V1 空库迁移和重复启动已实测通过，新增迁移仍需在目标 MySQL 版本上验证。
+本机 MySQL 9.4.0 在 Spring Boot 3.5.16 管理的 Flyway 11.7.2 下会出现版本兼容性警告。已在专用测试库验证 V1、V2 和重复启动。
+
+## 决策会话
+
+群主通过 [POST rounds/direct](../../docs/infra/openapi.yaml#L225) 直接开轮，或通过 [DELETE agent-history](../../docs/infra/openapi.yaml#L258) 清空历史。清空后新决策立即使用新会话。旧消息由 grpc 模式的调度器每两秒检查一次，C 忙或不可用时保留清理任务。先升级并启动 C，再启用 B 的 grpc 模式。
 
 ## 代码入口
 

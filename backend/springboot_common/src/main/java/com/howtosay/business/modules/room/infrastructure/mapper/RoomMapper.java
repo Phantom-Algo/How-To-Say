@@ -5,6 +5,8 @@ import com.howtosay.business.modules.room.infrastructure.dataobject.DirectoryRoo
 import com.howtosay.business.modules.room.infrastructure.dataobject.RoomDO;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.apache.ibatis.annotations.Insert;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -12,6 +14,21 @@ import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface RoomMapper extends BaseMapper<RoomDO> {
+    @Update("UPDATE rooms SET agent_session_id = #{sessionId}, agent_head_job_id = NULL WHERE room_id = #{roomId}")
+    void setSession(@Param("roomId") String roomId, @Param("sessionId") String sessionId);
+
+    @Update("UPDATE rooms SET agent_head_job_id = #{jobId}, revision = revision + 1 WHERE room_id = #{roomId}")
+    void publishHead(@Param("roomId") String roomId, @Param("jobId") String jobId);
+
+    @Insert("INSERT INTO agent_history_cleanup(session_id) VALUES(#{sessionId})")
+    void enqueueCleanup(@Param("sessionId") String sessionId);
+
+    @Select("SELECT session_id FROM agent_history_cleanup")
+    List<String> pendingCleanup();
+
+    @Delete("DELETE FROM agent_history_cleanup WHERE session_id = #{sessionId}")
+    void finishCleanup(@Param("sessionId") String sessionId);
+
     @Select("SELECT * FROM rooms WHERE room_id = #{roomId} FOR UPDATE")
     RoomDO selectForUpdate(@Param("roomId") String roomId);
 

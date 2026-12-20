@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: 怎么说 · How To Say
-  version: 1.3.0
+  version: 1.4.0
   description: 仅描述 H5 → Spring Boot 的 HTTP 接口。内部 gRPC 见 decision.proto。阶段与跨字段约束见 contracts.md。
 servers:
 - url: /
@@ -212,6 +212,66 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StartRound'
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+  /api/v1/rooms/{room_id}/rounds/direct:
+    post:
+      operationId: startDirect
+      summary: 群主直接发送本轮要求并开始决策
+      tags:
+      - B · 房间业务
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartDirect'
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+  /api/v1/rooms/{room_id}/agent-history:
+    delete:
+      operationId: clearAgentHistory
+      summary: 群主清空本群决策历史
+      tags:
+      - B · 房间业务
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          description: 非 2xx，按 contracts.md 映射
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
       parameters:
       - name: room_id
         in: path
@@ -741,6 +801,70 @@ components:
           minimum: 30
           maximum: 1800
           default: 300
+    QuestionnaireConfig:
+      type: object
+      additionalProperties: false
+      required:
+      - prompt
+      - notice
+      - sections
+      - collect_seconds
+      properties:
+        type:
+          const: QUESTIONNAIRE
+        prompt:
+          type: string
+          minLength: 0
+          maxLength: 1000
+        notice:
+          type: string
+          minLength: 0
+          maxLength: 500
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/Section'
+          minItems: 1
+          maxItems: 10
+        collect_seconds:
+          type: integer
+          minimum: 30
+          maximum: 1800
+          default: 300
+    DirectConfig:
+      type: object
+      additionalProperties: false
+      required: [type, prompt, notice]
+      properties:
+        type:
+          const: DIRECT
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        notice:
+          type: string
+          maxLength: 500
+    QuestionnaireTemplate:
+      type: object
+      additionalProperties: false
+      required: [sections, collect_seconds]
+      properties:
+        sections:
+          $ref: '#/components/schemas/Config/properties/sections'
+        collect_seconds:
+          $ref: '#/components/schemas/Config/properties/collect_seconds'
+    StartDirect:
+      type: object
+      additionalProperties: false
+      required: [previous_round_id, expected_goal, prompt]
+      properties:
+        previous_round_id:
+          $ref: '#/components/schemas/StartRound/properties/previous_round_id'
+        expected_goal:
+          $ref: '#/components/schemas/StartRound/properties/expected_goal'
+        prompt:
+          $ref: '#/components/schemas/DirectConfig/properties/prompt'
     StartRound:
       type: object
       additionalProperties: false
@@ -949,7 +1073,11 @@ components:
           - EMPTY
           - FAILED
         config:
-          $ref: '#/components/schemas/Config'
+          oneOf:
+          - $ref: '#/components/schemas/QuestionnaireConfig'
+          - $ref: '#/components/schemas/DirectConfig'
+        questionnaire_template:
+          $ref: '#/components/schemas/QuestionnaireTemplate'
         prompt_rev:
           type: integer
           minimum: 0

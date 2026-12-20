@@ -1,6 +1,7 @@
 import asyncio
 import logging
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.common.config import DatabaseSettings
@@ -34,6 +35,8 @@ class RunStats:
                     "result_code": result_code,
                     "elapsed_ms": elapsed_ms,
                     "tool_counts": counts,
+                    "input_tokens": usage.input_tokens,
+                    "output_tokens": usage.output_tokens,
                 },
             )
         )
@@ -44,6 +47,10 @@ class RunStats:
         try:
             async with asyncio.timeout(2), db.begin() as conn:
                 await conn.execute(INSERT_RUN, row)
+        except IntegrityError as exc:
+            # An idempotent replay must preserve the first run's usage.
+            if exc.orig.args[0] != 1062:
+                logger.warning("agent stats write failed (%s)", type(exc).__name__)
         except Exception as exc:  # noqa: BLE001 - statistics are best effort
             logger.warning("agent stats write failed (%s)", type(exc).__name__)
 

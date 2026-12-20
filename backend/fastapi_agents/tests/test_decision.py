@@ -26,15 +26,28 @@ def sample():
 
 
 @asynccontextmanager
-async def service(port, engine=None):
+async def service(port, engine=None, **overrides):
     bind = f"127.0.0.1:{port}"
     config = Settings(
-        _env_file=None, service_token="test-token", grpc_bind=bind, agent_database_url=None
+        _env_file=None,
+        engine_mode="demo",
+        service_token="test-token",
+        grpc_bind=bind,
+        agent_database_url=None,
+        **({"decision_seconds": 45} | overrides),
     )
     app = create_app(config, engine)
     async with app.router.lifespan_context(app), grpc.aio.insecure_channel(bind) as channel:
         yield app, DecisionServiceStub(channel)
     assert not app.state.ready
+
+
+def test_direct_and_clear_examples():
+    direct = decode_request(ParseDict(SAMPLES["DirectRequest"], pb.DecisionRequest()))
+    clear = ParseDict(SAMPLES["ClearHistoryRequest"], pb.ClearHistoryRequest())
+    assert direct.input_type == "DIRECT"
+    assert direct.session_id == clear.session_id
+    assert direct.parent_job_id and not direct.sections and not direct.answers
 
 
 async def test_demo_and_health(unused_tcp_port):
@@ -103,6 +116,34 @@ async def test_cancel_stops_engine(unused_tcp_port):
         await asyncio.wait_for(entered.wait(), 2)
         call.cancel()
         await asyncio.wait_for(stopped.wait(), 2)
+
+
+def test_decision_seconds_from_environment(monkeypatch):
+    monkeypatch.setenv("DECISION_SECONDS", "12")
+    assert Settings(_env_file=None, service_token="test-token").decision_seconds == 12
+
+
+@pytest.mark.parametrize("value", [0, -1])
+def test_decision_seconds_must_be_positive(value):
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, service_token="test-token", decision_seconds=value)
+
+
+async def test_decision_budget_config_is_applied(unused_tcp_port):
+    entered = asyncio.Event()
+
+    async def slow(*args):
+        entered.set()
+        await asyncio.sleep(30)
+
+    engine = AsyncMock()
+    engine.decide.side_effect = slow
+    async with service(unused_tcp_port, engine, decision_seconds=1) as (_, client):
+        with pytest.raises(grpc.aio.AioRpcError) as exc:
+            await client.Decide(sample(), metadata=AUTH, timeout=4)
+        assert exc.value.code() == grpc.StatusCode.DEADLINE_EXCEEDED
+        assert exc.value.details() == "decision failed"
+        assert entered.is_set()
 
 
 @pytest.mark.parametrize(

@@ -89,7 +89,7 @@ public class RoomQueryServiceImpl implements RoomQueryService {
         RoomView.Round current = null;
         if (room.currentRoundId() != null) {
             RoundSnapshot snapshot = roundReads.findById(room.currentRoundId()).orElse(null);
-            if (snapshot != null) current = toRoundView(snapshot);
+            if (snapshot != null) current = toRoundView(room.roomId(), snapshot);
         }
         return new RoomView.Shared(room.roomId(), room.goal(), memberCount, room.revision(),
                 room.lastEventSeq(), room.codeExpiresAt(), current);
@@ -102,7 +102,7 @@ public class RoomQueryServiceImpl implements RoomQueryService {
                 .orElse(null);
     }
 
-    private RoomView.Round toRoundView(RoundSnapshot snapshot) {
+    private RoomView.Round toRoundView(String roomId, RoundSnapshot snapshot) {
         PhaseEnum phase = snapshot.phase();
         Instant deadline = phase == PhaseEnum.COLLECTING || phase == PhaseEnum.VOTING
                 ? snapshot.deadlineAt() : null;
@@ -111,10 +111,13 @@ public class RoomQueryServiceImpl implements RoomQueryService {
         Tally tally = phase == PhaseEnum.CLOSED ? snapshot.tally() : null;
         FailureEnum failure = phase == PhaseEnum.FAILED ? snapshot.failure() : null;
         boolean canRetry = phase == PhaseEnum.FAILED && snapshot.canRetry();
+        RoundSnapshot template = snapshot.questionnaire() == null
+                ? roundReads.findPreviousQuestionnaire(roomId, snapshot.number()).orElse(null) : null;
         return new RoomView.Round(snapshot.roundId(), snapshot.number(), phase, snapshot.goal(),
-                snapshot.prompt(), snapshot.notice(), snapshot.questionnaire(), snapshot.collectSeconds(),
+                snapshot.prompt(), snapshot.notice(), snapshot.questionnaire(),
+                template == null ? snapshot.collectSeconds() : template.collectSeconds(),
                 snapshot.promptRev(), snapshot.noticeRev(), snapshot.eligibleCount(), deadline,
-                proposal, tally, failure, canRetry);
+                proposal, tally, failure, canRetry, template == null ? null : template.questionnaire());
     }
 
     @Override

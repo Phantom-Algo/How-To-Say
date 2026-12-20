@@ -16,5 +16,5 @@ public record RoomView(Shared shared, RoleEnum role, String code, Instant server
     public record Round(String roundId, int number, PhaseEnum phase, String goal, String prompt, String notice,
                         Questionnaire questionnaire, int collectSeconds, int promptRev, int noticeRev,
                         int eligibleCount, Instant deadlineAt, Proposal proposal, Tally tally,
-                        FailureEnum failure, boolean canRetry) {}
+                        FailureEnum failure, boolean canRetry, Questionnaire template) {}
 }

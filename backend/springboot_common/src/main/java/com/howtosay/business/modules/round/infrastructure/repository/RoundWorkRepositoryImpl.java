@@ -41,6 +41,7 @@ public class RoundWorkRepositoryImpl implements RoundWorkRepository {
         row.promptRev = insert.promptRev();
         row.noticeRev = insert.noticeRev();
         row.eligibleCount = insert.eligibleCount();
+        row.phase = insert.phase().name();
         row.deadlineAt = toDb(insert.deadlineAt());
         if (rounds.insertRound(row) != 1) throw new IllegalStateException("round insert failed");
     }

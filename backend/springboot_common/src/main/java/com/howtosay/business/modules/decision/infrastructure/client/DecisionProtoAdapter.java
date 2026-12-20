@@ -30,7 +30,11 @@ public final class DecisionProtoAdapter {
     public static DecisionRequest encode(DecisionInput input) {
         var time = Timestamp.newBuilder().setSeconds(input.asOf().getEpochSecond()).setNanos(input.asOf().getNano());
         var request = DecisionRequest.newBuilder().setJobId(input.jobId()).setAsOf(time)
+                .setSessionId(input.sessionId()).setParentJobId(input.parentJobId())
                 .setGoal(scrub(input.goal())).setPrompt(scrub(input.prompt()));
+        if (input.questionnaire() == null) {
+            return request.setInputType(DecisionRequest.InputType.DIRECT).build();
+        }
         // Keys are arbitrary client input. Generate aliases locally and disambiguate redacted titles.
         var aliases = new HashMap<String, String>();
         var titles = new HashSet<String>();

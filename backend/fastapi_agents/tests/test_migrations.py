@@ -21,6 +21,7 @@ def test_revision_chain_and_offline_sql():
     assert len(ScriptDirectory.from_config(config).get_heads()) == 1
     command.upgrade(config, "head", sql=True)
     assert "CREATE TABLE agent_runs" in sql.getvalue()
+    assert "CREATE TABLE agent_turns" in sql.getvalue()
     assert "hts_business" not in sql.getvalue()
 
 
@@ -35,7 +36,7 @@ def test_migrations_cannot_target_business_database():
 @pytest.mark.skipif(
     os.getenv("HTS_MYSQL_SMOKE") != "1", reason="requires migrated MySQL and test permissions"
 )
-async def test_mysql_statistics_round_trip():
+async def test_mysql_statistics_round_trip(caplog):
     config = DatabaseSettings()
     engine = agent_engine(config)
     job_id = "migration-check-" + uuid4().hex
@@ -46,11 +47,15 @@ async def test_mysql_statistics_round_trip():
             assert await connection.scalar(sa.select(agent_runs.c.job_id).where(predicate)) is None
 
         stats = RunStats(config)
-        usage = RunUsage()
+        usage = RunUsage(input_tokens=12, output_tokens=7)
         usage.count_call(Tool.WALK)
         usage.count_call(Tool.WALK)
         stats.record(job_id, "OK", 42, usage)
         await stats.close()
+        replay = RunStats(config)
+        replay.record(job_id, "OK", 1, RunUsage())
+        await replay.close()
+        assert "stats write failed" not in caplog.text
         try:
             async with engine.connect() as connection:
                 result = await connection.execute(sa.select(agent_runs).where(predicate))
@@ -59,6 +64,8 @@ async def test_mysql_statistics_round_trip():
                     "result_code": "OK",
                     "elapsed_ms": 42,
                     "tool_counts": {"walk": 2},
+                    "input_tokens": 12,
+                    "output_tokens": 7,
                 }
         finally:
             async with engine.begin() as connection:

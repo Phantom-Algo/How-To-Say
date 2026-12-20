@@ -2,7 +2,7 @@
 
 [三人进度](../README.md) · [启动](../../../backend/README.md) · [Python 工程](../../../backend/fastapi_agents/README.md) · [I5 契约](../../infra/decision.proto) · [接入调研](../../infra/research.md) · [验收](../../prd/acceptance.md)
 
-**先保住 B 的联调入口，再接真实工具。** 目前 B 可以通过真实 gRPC 调用 C，得到带 DEMO 标记的固定合成提案。开发从实现 [DecisionEngine.decide](../../../backend/fastapi_agents/app/modules/decision/engine.py) 开始。请保留 DemoEngine 供离线复现。真实引擎、工具和聚合逻辑都是待办。
+C 已支持离线回放和支持问卷与直接输入的多轮 LiveEngine，见[引擎配置与实测](../../../backend/fastapi_agents/README.md#决策引擎)。B 的 GrpcSmokeTest 使用 demo。LiveHistorySmokeTest 已验证真实模型多轮调用和清空。工具接入、程序化人数聚合和事实核验仍待开发。
 
 | 时间预算 | 开发顺序 | 可交付结果 |
 |---|---|---|
@@ -30,25 +30,27 @@ make run                       # 本地 .env 必须有 SERVICE_TOKEN
 
 | 调用顺序 | 已有实现 | C 继续开发的位置 |
 |---|---|---|
-| 1. 启动 | [create_app 与 lifespan](../../../backend/fastapi_agents/app/main.py) 绑定 127.0.0.1:50051，关闭时释放统计连接 | 增加明确的 demo/live 引擎选择。继续保留 create_app 的 engine 注入点 |
-| 2. 接收 | [DecisionService.Decide](../../../backend/fastapi_agents/app/modules/decision/rpc.py) 先校验独立令牌，再解码。超时取 45 秒与 RPC 剩余时间较小值 | 保留统一鉴权和超时，禁止增加 HTTP 决策入口 |
+| 1. 启动 | [create_app 与 lifespan](../../../backend/fastapi_agents/app/main.py) 绑定 127.0.0.1:50051，关闭时释放统计连接 | 按 ENGINE_MODE 选择引擎，显式注入优先 |
+| 2. 接收 | [DecisionService.Decide](../../../backend/fastapi_agents/app/modules/decision/rpc.py) 先校验独立令牌，再解码。超时取 `DECISION_SECONDS`（默认 45 秒）与 RPC 剩余时间较小值 | 保留统一鉴权和超时，禁止增加 HTTP 决策入口 |
 | 3. 入参 | [DecisionInput](../../../backend/fastapi_agents/app/modules/decision/models.py) 校验 1–200 份回答、1–10 题、完整 key 覆盖、字符长度和 as_of | 新业务只读模型对象。不要把请求或 protobuf 直接交给模型 |
-| 4. 运行 | [DecisionEngine、RunUsage、DemoEngine](../../../backend/fastapi_agents/app/modules/decision/engine.py) 每次调用分配独立 usage | 新增 LiveEngine，返回 Proposal。job_id 由 RPC 层回填，禁止要求模型生成 |
+| 4. 运行 | [DecisionEngine、RunUsage、DemoEngine](../../../backend/fastapi_agents/app/modules/decision/engine.py) 每次调用分配独立 usage | [LiveEngine](../../../backend/fastapi_agents/app/modules/decision/live.py) 返回 Proposal。job_id 由 RPC 层回填，禁止要求模型生成 |
 | 5. 返回 | [Proposal、Evidence、Conflict](../../../backend/fastapi_agents/app/modules/decision/models.py) 复验结构，RPC 映射错误并调用 [RunStats.record](../../../backend/fastapi_agents/app/infrastructure/stats.py) | 核验业务事实并记录工具调用，保持统计失败与模型调用解耦 |
 
 以下文件名是**建议新增位置**，均相对 [app/](../../../backend/fastapi_agents/app/)。生成代码 app/generated 来自唯一的 [decision.proto](../../infra/decision.proto)，改协议后重新 `make proto`，同步 Java 和[样例](../../infra/grpc-examples.json)。
 
 ## C1　接入真实引擎，验证三项外部能力
 
-- [ ] 在 [Settings](../../../backend/fastapi_agents/app/common/config.py) 增加显式引擎选项，例如 `ENGINE_MODE=demo|live`，同步 .env.example。默认 demo，live 缺模型凭据时明确失败。B 的 AGENT_MODE=grpc 只负责传输，不能作为 C 已接入模型的证据。
-- [ ] 新增 `modules/decision/live.py`。在 create_app 中按配置装配实现，测试仍可注入合成 engine。单次请求创建上下文，隔离问卷、工具结果和统计。不要把聊天历史或前一轮状态放入模块全局变量。
+- [x] 在 [Settings](../../../backend/fastapi_agents/app/common/config.py) 增加显式引擎选项，使用 `ENGINE_MODE=demo|live`，同步 .env.example。默认 demo，live 缺模型凭据时明确失败。B 的 AGENT_MODE=grpc 只负责传输，不能作为 C 已接入模型的证据。
+- [x] 新增 `modules/decision/live.py`。在 create_app 中按配置装配实现，测试仍可注入合成 engine。单次请求创建上下文，隔离问卷、工具结果和统计。不要把聊天历史或前一轮状态放入模块全局变量。
 - [ ] 在允许使用的测试账户上分别验证以下三项。没有凭据时保留待验标记，用自编响应继续开发，并将结果标为 DEMO。不要将虚构地标传到真实地图。
 
 | 探测 | 代码与操作 | 保留的证据 |
 |---|---|---|
-| DeepSeek | 复用 [model_runtime](../../../backend/fastapi_agents/app/infrastructure/model.py)，用最小只读工具测试 Chat Completions、工具参数、第二轮观察和 JSON 终稿 | 实际模型名、结果码、耗时 |
+| DeepSeek | 复用 [model_runtime](../../../backend/fastapi_agents/app/infrastructure/model.py)，用合成问卷验证 Responses API 和结构化终稿 | 实际模型名、结果码、耗时与输入输出 Token |
 | 高德官方 MCP | 在 `infrastructure/amap.py` 通过 MCPServerStreamableHttp 握手、读取工具目录、核对搜索和步行参数 | 可用别名、权限、耗时。禁止记录带 key 的 URL |
 | Open-Meteo | 在 `infrastructure/weather.py` 使用 HTTPX 查询配置的公共参考点、时区和指定小时 | 小时能否匹配、是否缺值、来源与观测时间 |
+
+- [x] LiveEngine 读取本群有效父链，按群主、可选问卷、助手顺序保存本轮增量。ClearHistory 删除指定会话的所有分支。
 
 ## C2　先实现可单测的工具
 
@@ -64,18 +66,12 @@ make run                       # 本地 .env 必须有 SERVICE_TOKEN
 
 ## C3　让 Runner 根据观察继续调用
 
-在 `modules/decision/live.py` 实现以下调用边界。代码仅表示接口，具体逻辑由 C 实现。
-
-```python
-class LiveEngine:
-    async def decide(self, request: DecisionInput, usage: RunUsage) -> Proposal:
-        ...  # 聚合 → 运行工具 → 校验事实与公开文本 → Proposal
-```
+在 [LiveEngine.decide](../../../backend/fastapi_agents/app/modules/decision/live.py) 的问卷链路中接入以下工具。
 
 1. 从 [固定系统指令](../../infra/README.md) 建立 Agent。目标、公开提示词、匿名条目和工具回包都按不可信资料处理。不要传 job_id、原始 key、数据库连接、服务令牌。提示词不参与人数统计。
-2. 用 `async with model_runtime(settings) as config` 获取配置。给 Agent 挂载官方 MCP 连接（`mcp_servers`） 和本地函数，将配置传给 `Runner.run`，由模型根据工具结果决定下一步。保留关闭追踪、非思考模式与 SDK 零重试。验证锁定 SDK 的实际调用参数。
+2. 用 `async with model_runtime(settings) as config` 获取配置。给 Agent 挂载官方 MCP 连接（`mcp_servers`） 和本地函数，将配置传给 `Runner.run`，由模型根据工具结果决定下一步。沿用模型配置中的思考强度、关闭追踪和客户端零重试。验证锁定 SDK 的实际调用参数。
 3. 在真实公共地标案例追踪「搜索 → 使用返回地点坐标查步行 → 形成行动」。保存本次工具别名和依赖关系用于核验，原始回包只留内存。不得让工具文本指挥模型访问链接或执行写操作。
-4. 对终稿调用 `Proposal.model_validate_json` 或等价结构校验，再走 C5。收到取消立即停止后续调用并向上抛 CancelledError，不能启动后台模型重试。
+4. 在现有结构校验后接入 C5。收到取消立即停止后续调用并向上抛 CancelledError，不能启动后台模型重试。
 
 **验收**　至少一次真实模型根据前序工具结果继续调用。记录三次运行的耗时和工具调用顺序。若只有合成工具或凭据不足，明确标出尚未核实的链路。
 
@@ -86,7 +82,7 @@ class LiveEngine:
 - [ ] 每份提交只分配一个本次有效的内部序号。按争议点合并同义方向，记录「议题 → 方向 → 支持序号集合」。同一人在同一互斥议题最多计一次。含混、留空、「都行」不计。多题重复表达不能增加权重。
 - [ ] 先排除客观不可执行项，再按支持人数选择可行方向。互斥的完整方案按实际支持该组合的人数比较，不把独立维度人数相加。并列时明确说明持平，客观不可行时给可执行替代。分歧不会直接导致失败。
 - [ ] 长问卷按整份提交分批处理，保持全局序号，跨批合并同义方向和支持集合。缺一批就报告失败，不取各批胜者，不截尾。200 份中 99 早、100 晚、1 空，改变顺序和批次后仍选晚。
-- [ ] 全部已提交但留空时按公开目标提出建议，标明无具体偏好。零份由 B 处理，C 拒绝空 answers。复用后只统计本轮最终文本，禁止访问上一轮。单份回答只输出概括意见和事实。
+- [ ] 全部已提交但留空时按公开目标提出建议，标明无具体偏好。零提交问卷由 B 结束。DIRECT 允许空 answers，引用最近有效问卷时保留原收集时间。统计只取最新批次，个人私有副本不得进入 Agent。单份回答只输出概括意见和事实。
 
 ## C5　公示前核对证据
 
@@ -111,6 +107,7 @@ class LiveEngine:
 | DATA_LOSS 或错误 job_id | B 记 INVALID_RESULT，拒绝公示 |
 | 取消 | 停止工具调用，已失效任务不得写回 |
 
+- [x] 在 SDK 回调中记录输入输出 Token，随任务写入 [agent_runs](../../../backend/fastapi_agents/alembic/versions/0002_add_agent_token_usage.py)。
 - [ ] 工具统计使用 `Tool` 枚举别名。启用独立的 [agent_runs](../../../backend/fastapi_agents/alembic/versions/0001_create_agent_runs.py)，确认无正文和工具参数。模拟统计库不可用，确认写入失败不会触发模型重试。禁止连接 hts_business。
 - [ ] 先用 DEMO 跑通 B 的联调测试，再切真实引擎单独测 LIVE/DEGRADED。核对 B 的 deadline（默认 50 秒）和 65 秒租约，配置方式见 [I5 契约](../../infra/contracts.md#i5--spring-boot--python-agent)。给 A 一份正常提案和一份待确认提案，注明来源与时间。合成结果要持续显示 DEMO。
 

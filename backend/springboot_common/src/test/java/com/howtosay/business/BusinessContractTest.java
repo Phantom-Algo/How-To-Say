@@ -44,7 +44,7 @@ class BusinessContractTest {
     @Test
     void roomFixturesHaveExactResponseFields() throws Exception {
         var fixtures = json.readTree(Path.of("../../docs/infra/rooms.json").toFile());
-        assertThat(fixtures.size()).isEqualTo(11);
+        assertThat(fixtures.size()).isEqualTo(12);
         for (var fixture : fixtures) {
             var room = json.treeToValue(fixture, RoomResponse.class);
             assertThat(json.readTree(json.writeValueAsBytes(room)))

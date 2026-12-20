@@ -7,12 +7,13 @@ from app.common.config import MAX_MESSAGE_BYTES, Settings
 from app.generated.decision_pb2_grpc import add_DecisionServiceServicer_to_server
 from app.infrastructure.stats import RunStats
 from app.modules.decision.engine import DecisionEngine, DemoEngine
+from app.modules.decision.history import History
+from app.modules.decision.live import LiveEngine
 from app.modules.decision.rpc import DecisionService
 
 
 def create_app(settings: Settings | None = None, engine: DecisionEngine | None = None) -> FastAPI:
     config = settings or Settings()
-    runner = engine or DemoEngine()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -25,7 +26,18 @@ def create_app(settings: Settings | None = None, engine: DecisionEngine | None =
         )
         stats = RunStats(config)
         try:
-            service = DecisionService(config.service_token.get_secret_value(), runner, stats)
+            history = History(stats.db) if stats.db is not None else None
+            runner = engine or (
+                LiveEngine(config, history) if config.engine_mode == "live" else DemoEngine()
+            )
+            app.state.demo = isinstance(runner, DemoEngine)
+            service = DecisionService(
+                config.service_token.get_secret_value(),
+                runner,
+                stats,
+                history,
+                decision_seconds=config.decision_seconds,
+            )
             add_DecisionServiceServicer_to_server(service, server)
             if not server.add_insecure_port(config.grpc_bind):
                 raise RuntimeError("gRPC bind failed")
@@ -42,6 +54,6 @@ def create_app(settings: Settings | None = None, engine: DecisionEngine | None =
 
     @app.get("/healthz")
     async def health():
-        return {"grpc_ready": app.state.ready, "demo": isinstance(runner, DemoEngine)}
+        return {"grpc_ready": app.state.ready, "demo": app.state.demo}
 
     return app

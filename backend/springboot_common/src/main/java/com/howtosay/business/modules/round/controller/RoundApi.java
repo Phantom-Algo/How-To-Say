@@ -10,6 +10,10 @@ import java.security.Principal;
 /** Implement this contract in the module's RestController. Principal.getName() is the JWT subject. */
 @RequestMapping("/api/v1/rooms/{room_id}/rounds")
 public interface RoundApi {
+    @PostMapping("/direct")
+    RoomResponse startDirect(Principal actor, @PathVariable("room_id") String roomId,
+                             @Valid @RequestBody StartDirectRequest input);
+
     @PostMapping
     RoomResponse startRound(Principal actor,
             @PathVariable("room_id") String roomId,

@@ -26,7 +26,7 @@ public class RoundConverter {
         this.json = json;
     }
 
-    private record ConfigJson(String prompt, String notice, List<SectionJson> sections,
+    private record ConfigJson(String type, String prompt, String notice, List<SectionJson> sections,
                               @JsonProperty("collect_seconds") Integer collectSeconds) {}
     private record SectionJson(String key, String title) {}
 
@@ -34,8 +34,9 @@ public class RoundConverter {
         if (row == null) return null;
         try {
             ConfigJson config = json.readValue(row.configJson, ConfigJson.class);
-            List<Questionnaire.Section> sections = config.sections().stream()
-                    .map(section -> new Questionnaire.Section(section.key(), section.title())).toList();
+            Questionnaire questionnaire = "DIRECT".equals(config.type()) ? null :
+                    new Questionnaire(config.sections().stream()
+                            .map(section -> new Questionnaire.Section(section.key(), section.title())).toList());
             Proposal proposal = row.proposalJson == null || row.proposalJson.isBlank()
                     ? null : json.readValue(row.proposalJson, Proposal.class);
             Tally tally = row.tallyJson == null || row.tallyJson.isBlank()
@@ -46,8 +47,8 @@ public class RoundConverter {
                     PhaseEnum.valueOf(row.phase), row.goal,
                     config.prompt() == null ? "" : config.prompt(),
                     config.notice() == null ? "" : config.notice(),
-                    new Questionnaire(sections),
-                    config.collectSeconds() == null ? 300 : config.collectSeconds(),
+                    questionnaire,
+                    config.collectSeconds() == null ? 0 : config.collectSeconds(),
                     row.promptRev == null ? 0 : row.promptRev,
                     row.noticeRev == null ? 0 : row.noticeRev,
                     row.eligibleCount == null ? 0 : row.eligibleCount,
@@ -82,6 +83,9 @@ public class RoundConverter {
 
     public String writeConfig(String prompt, String notice, Questionnaire questionnaire, int collectSeconds) {
         try {
+            if (questionnaire == null) {
+                return json.writeValueAsString(java.util.Map.of("type", "DIRECT", "prompt", prompt, "notice", notice));
+            }
             var sections = questionnaire.sections().stream()
                     .map(section -> {
                         var item = new java.util.LinkedHashMap<String, Object>();
@@ -91,6 +95,7 @@ public class RoundConverter {
                     })
                     .toList();
             var config = new java.util.LinkedHashMap<String, Object>();
+            config.put("type", "QUESTIONNAIRE");
             config.put("prompt", prompt == null ? "" : prompt);
             config.put("notice", notice == null ? "" : notice);
             config.put("sections", sections);

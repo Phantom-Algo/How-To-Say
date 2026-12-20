@@ -21,10 +21,16 @@ class Tool(StrEnum):
 
 @dataclass
 class RunUsage:
+    input_tokens: int = 0
+    output_tokens: int = 0
     tools: Counter[Tool] = field(default_factory=Counter)
 
     def count_call(self, tool: Tool) -> None:
         self.tools[tool] += 1
+
+
+class DecisionOutputError(Exception):
+    """The model did not produce a valid proposal."""
 
 
 class DecisionEngine(Protocol):

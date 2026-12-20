@@ -161,7 +161,7 @@ class RoundCollectionIntegrationTest {
         assertThat(jdbc.queryForList("SELECT kind FROM room_events WHERE room_id = ? ORDER BY seq",
                 String.class, roomId)).containsExactly("PROMPT", "NOTICE", "COLLECTING");
         assertThat(jdbc.queryForObject("SELECT text FROM room_events WHERE room_id = ? AND seq = 1",
-                String.class, roomId)).isEqualTo("群主设置了公开提示词：注意通知");
+                String.class, roomId)).isEqualTo("群主要求：注意通知");
         assertThat(jdbc.queryForObject("SELECT text FROM room_events WHERE room_id = ? AND seq = 2",
                 String.class, roomId)).isEqualTo("群主设置了公告：公告内容");
         assertThat(jdbc.queryForObject("SELECT text FROM room_events WHERE room_id = ? AND seq = 3",
@@ -203,7 +203,7 @@ class RoundCollectionIntegrationTest {
     }
 
     @Test
-    void nextRoundUsesGoalSnapshotAndOnlyEmitsChangedDescriptions() {
+    void nextRoundEmitsRepeatedPromptButOnlyChangedNotice() {
         TestUser owner = user("owner");
         TestUser b = user("memberb");
         TestUser c = user("memberc");
@@ -226,7 +226,7 @@ class RoundCollectionIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT notice_rev FROM rounds WHERE id = ?", Integer.class, second))
                 .isEqualTo(1);
         assertThat(jdbc.queryForList("SELECT kind FROM room_events WHERE room_id = ? AND round_id = ? ORDER BY seq",
-                String.class, roomId, second)).containsExactly("COLLECTING");
+                String.class, roomId, second)).containsExactly("PROMPT", "COLLECTING");
         assertThat(jdbc.queryForObject("SELECT text FROM room_events WHERE room_id = ? AND round_id = ? AND kind = 'COLLECTING'",
                 String.class, roomId, second)).isEqualTo("第 2 轮开始收集意见 · 周末去哪玩");
 

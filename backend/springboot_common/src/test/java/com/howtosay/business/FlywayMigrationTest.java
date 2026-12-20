@@ -28,6 +28,6 @@ class FlywayMigrationTest {
                 SELECT table_name FROM information_schema.tables
                 WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
                 """, String.class)).contains("users", "rooms", "room_members", "join_requests",
-                "rounds", "room_events", "round_members", "answers", "ballots", "answer_reuse", "decision_jobs");
+                "rounds", "room_events", "round_members", "answers", "ballots", "answer_reuse", "decision_jobs", "agent_history_cleanup");
     }
 }
