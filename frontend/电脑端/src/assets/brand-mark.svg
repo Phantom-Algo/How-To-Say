@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">怎么说 · 勾肩搭背双人图标</title>
+  <desc id="desc">两个人肩并肩站立，彼此把手臂搭在对方肩上。</desc>
+  <g fill="none">
+    <path d="M86 124c-29 0-48 23-48 53v32c0 10 8 18 18 18h57c10 0 18-8 18-18v-32c0-30-18-53-45-53Z" fill="#1D3045"/>
+    <path d="M170 124c29 0 48 23 48 53v32c0 10-8 18-18 18h-57c-10 0-18-8-18-18v-32c0-30 18-53 45-53Z" fill="#24766C"/>
+    <circle cx="83" cy="78" r="25" fill="#1D3045"/>
+    <circle cx="173" cy="78" r="25" fill="#24766C"/>
+    <path d="M102 145c15-15 35-23 55-23 21 0 39 10 51 28" stroke="#1D3045" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M154 145c-15-15-35-23-55-23-21 0-39 10-51 28" stroke="#24766C" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M128 187v40" stroke="#F8F8F4" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="128" cy="52" r="7" fill="#F1664C"/>
+  </g>
+</svg>
