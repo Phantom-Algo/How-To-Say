@@ -44,7 +44,6 @@ class Settings(DatabaseSettings):
     deepseek_base_url: HttpUrl | None = None
     deepseek_reasoning_effort: Literal["none", "low", "high", "max"] | None = None
     deepseek_api_key: SecretStr | None = None
-    amap_key: SecretStr | None = None
 
     @model_validator(mode="after")
     def check_live_settings(self) -> Self:

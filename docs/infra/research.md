@@ -1,8 +1,10 @@
 # Agent 与外部服务调研｜2026-12-19
 
-**运行方案**　C 在 FastAPI 进程内使用 OpenAI Agents SDK。阶段一通过 [Responses API](https://api-docs.deepseek.com/zh-cn/guides/responses_api/) 接入 DeepSeek。后续由高德官方 MCP 负责搜索、步行路线和天气概况。需要逐小时降水概率时，Agent 调用本地工具查询 Open-Meteo。外部访问全部由 C 发起。
+最后更新 2026-12-20
 
-已在当前环境用公开参考点请求一次 Open-Meteo，返回上海时区、24 个整点和 24 个降水概率值。真实工具链路仍待验证。
+**运行方案**　C 在 FastAPI 进程内使用 OpenAI Agents SDK。阶段一通过 [Responses API](https://api-docs.deepseek.com/zh-cn/guides/responses_api/) 接入 DeepSeek。LiveEngine 已接入高德官方 MCP 和 DeepSeek 网页搜索与抓取，见 [Agent 联调](../../backend/fastapi_agents/README.md#agent-工具联调)。逐小时降水概率和气温使用 Open-Meteo。外部访问全部由 C 发起。
+
+已在当前环境用公开参考点请求一次 Open-Meteo，返回上海时区、24 个整点和 24 个降水概率值。已用真实 Agent 查询长沙下一天 15 点预报，见[执行记录](../prd/acceptance.md#3-执行记录)。
 
 ## 1. Agent 运行框架
 
@@ -43,15 +45,16 @@
 | 服务条件 | C 的实现 | 本项目示例 |
 |---|---|---|
 | 官方提供 MCP | 用 [SDK 的 MCPServerStreamableHttp](https://openai.github.io/openai-agents-python/mcp/) 直连，把连接传给 Agent 的 `mcp_servers`。按官方 schema 调用，无需再搭 MCP 服务或重复封装同一 REST 接口 | 高德地理编码、关键词或周边搜索、步行规划、天气查询 |
-| 仅有官方 API 可用 | 在 C 内用 [@function_tool](https://openai.github.io/openai-agents-python/tools/) 封装单一能力。函数声明类型化参数，用 HTTPX 请求固定域名，校验结果后仅返回所需字段。禁止让模型指定 URL 或凭据 | Open-Meteo 官方资料中确认了小时预报 API，未查到官方 MCP，按 API 路径接入。社区包装器不视为官方接口 |
+| 仅有官方 API 可用 | 在 C 内用 [@function_tool](https://openai.github.io/openai-agents-python/tools/) 封装单一能力。函数声明类型化参数，用 HTTPX 请求固定域名，校验结果后仅返回所需字段。禁止让模型指定服务端点或凭据 | Open-Meteo 官方资料中确认了小时预报 API，未查到官方 MCP，按 API 路径接入。社区包装器不视为官方接口 |
 
 本机时钟与意见计数属于内部函数，不访问外部供应商。按收集结束时刻解释“今天”，用时钟核实查询时刻。仅从目标、提示词和匿名问卷中提取地点和计划时间，不采集个人 GPS。缺少地点、存在同名地标或未约定出发时间时，说明未知，禁止默认演示机所在城市或当前时间。
 
 **I8 外部请求**
 
-1. **高德官方 MCP**　入口为 `https://mcp.amap.com/mcp?key=${AMAP_KEY}`，密钥由 C 注入，关闭含查询串的日志。连接后列出可用工具，核对实际名称与参数。检查工具错误、空结果、城市和地点歧义，不能用虚构值补齐。
+1. **高德官方 MCP**　入口为 `https://mcp.amap.com/mcp?key=${AMAP_WEB_SERVICE_KEY}`，密钥由 C 注入，关闭含查询串的日志。连接后列出可用工具，核对实际名称与参数。检查工具错误、空结果、城市和地点歧义，不能用虚构值补齐。
 2. **搜索后再查步行**　用公共地标解析起点，搜索并比较符合目标的候选地点。步行工具使用起点和候选的经纬度，按实际工具要求传参。只有本次返回的地点和路线才能作为证据，统一记录米、秒和查询时间。无起点时不承诺路程。高德日预报不能表述为某一小时的降水概率。
-3. **小时天气原子工具**　`hourly_rain(city, target_hour)` 用城市名匹配独立配置的 WGS84 公共参考点，不直接混用高德坐标。调用 `GET https://api.open-meteo.com/v1/forecast`，请求时区 Asia/Shanghai 和目标日期的 precipitation_probability。按返回时间数组精确匹配整点，输出城市范围、预报时段、概率、来源、查询时间。无对应点位、超预报范围或字段为空时明确未知，不能返回 0%。下例只测试当天的参考点。
+3. **DeepSeek 网页工具**　按[官方 Search 和 Fetch 说明](https://api-docs.deepseek.com/zh-cn/guides/search/)独立调用。仅向部署配置中的 DeepSeek 接口发送 Bearer 凭据。Fetch 的目标网页是 JSON 参数，由 DeepSeek 读取。配置见 [C 端独立外部工具](../../backend/fastapi_agents/README.md#独立外部工具)。
+4. **小时天气原子工具**　`hourly_rain(city, target_hour)` 用城市名匹配独立配置的 WGS84 公共参考点，不直接混用高德坐标。调用 `GET https://api.open-meteo.com/v1/forecast`，请求时区 Asia/Shanghai 和 hourly 字段 precipitation_probability、temperature_2m。按返回时间数组精确匹配整点，输出城市范围、预报时段、概率、来源、查询时间。无对应点位、超预报范围或字段为空时明确未知，不能返回 0%。下例只测试当天的参考点。
 
 ```sh
 curl -fsS 'https://api.open-meteo.com/v1/forecast?latitude=28.23&longitude=112.94&hourly=precipitation_probability&timezone=Asia%2FShanghai&forecast_days=1'

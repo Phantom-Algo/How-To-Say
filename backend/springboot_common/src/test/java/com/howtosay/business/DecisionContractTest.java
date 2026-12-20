@@ -71,6 +71,32 @@ class DecisionContractTest {
     }
 
     @Test
+    void longProposalSurvivesDecodingWithoutTruncation() throws Exception {
+        var result = DecisionResult.newBuilder();
+        JsonFormat.parser().merge(example("DecisionResult"), result);
+        String text = "路线和网页依据".repeat(100);
+        var proposal = result.getProposalBuilder().setTitle(text).setAction(text)
+                .clearReasons().clearWarnings();
+        var evidence = proposal.getEvidence(0).toBuilder().setFact(text).build();
+        proposal.clearEvidence();
+        for (int i = 0; i < 8; i++) {
+            proposal.addReasons(text).addWarnings(text).addEvidence(evidence);
+        }
+        proposal.addConflictsBuilder().setIssue(text).setChosen(text).setReason(text)
+                .setBasis(com.howtosay.agent.v1.Conflict.Basis.FEASIBILITY);
+        var decoded = DecisionProtoAdapter.decode(result.getJobId(), result.build());
+        assertThat(decoded.title()).isEqualTo(text);
+        assertThat(decoded.action()).isEqualTo(text);
+        assertThat(decoded.reasons()).hasSize(8).containsOnly(text);
+        assertThat(decoded.warnings()).hasSize(8).containsOnly(text);
+        assertThat(decoded.evidence()).hasSize(8).allMatch(item -> item.fact().equals(text));
+        assertThat(decoded.conflicts().getLast().reason()).isEqualTo(text);
+        proposal.setAction("   ");
+        assertThatThrownBy(() -> DecisionProtoAdapter.decode(result.getJobId(), result.build()))
+                .isInstanceOf(DecisionException.class);
+    }
+
+    @Test
     void errorMappingAndRetryBudget() {
         assertThat(GrpcDecisionGateway.mapError(Status.Code.DATA_LOSS).failure()).isEqualTo(FailureEnum.INVALID_RESULT);
         assertThat(GrpcDecisionGateway.mapError(Status.Code.DEADLINE_EXCEEDED).failure()).isEqualTo(FailureEnum.TIMEOUT);

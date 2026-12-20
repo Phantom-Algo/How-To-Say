@@ -977,7 +977,7 @@ components:
         fact:
           type: string
           minLength: 1
-          maxLength: 120
+          # 原 maxLength: 120（CF07 已撤销）
         observed_at:
           type: string
           format: date-time
@@ -996,33 +996,33 @@ components:
         title:
           type: string
           minLength: 1
-          maxLength: 80
+          # 原 maxLength: 80（CF07 已撤销）
         action:
           type: string
           minLength: 1
-          maxLength: 250
+          # 原 maxLength: 250（CF07 已撤销）
         reasons:
           type: array
           items:
             type: string
             minLength: 1
-            maxLength: 120
+            # 原 maxLength: 120（CF07 已撤销）
           minItems: 1
-          maxItems: 4
+          # 原 maxItems: 4（CF07 已撤销）
         evidence:
           type: array
           items:
             $ref: '#/components/schemas/Evidence'
           minItems: 1
-          maxItems: 6
+          # 原 maxItems: 6（CF07 已撤销）
         warnings:
           type: array
           items:
             type: string
             minLength: 1
-            maxLength: 150
+            # 原 maxLength: 150（CF07 已撤销）
           minItems: 0
-          maxItems: 6
+          # 原 maxItems: 6（CF07 已撤销）
         mode:
           type: string
           enum:
@@ -1235,15 +1235,15 @@ components:
         issue:
           type: string
           minLength: 1
-          maxLength: 120
+          # 原 maxLength: 120（CF07 已撤销）
         chosen:
           type: string
           minLength: 1
-          maxLength: 120
+          # 原 maxLength: 120（CF07 已撤销）
         reason:
           type: string
           minLength: 1
-          maxLength: 200
+          # 原 maxLength: 200（CF07 已撤销）
         basis:
           type: string
           enum:

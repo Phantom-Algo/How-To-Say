@@ -2,7 +2,7 @@
 
 [三人进度](../README.md) · [启动](../../../backend/README.md) · [Python 工程](../../../backend/fastapi_agents/README.md) · [I5 契约](../../infra/decision.proto) · [接入调研](../../infra/research.md) · [验收](../../prd/acceptance.md)
 
-C 已支持离线回放和支持问卷与直接输入的多轮 LiveEngine，见[引擎配置与实测](../../../backend/fastapi_agents/README.md#决策引擎)。B 的 GrpcSmokeTest 使用 demo。LiveHistorySmokeTest 已验证真实模型多轮调用和清空。工具接入、程序化人数聚合和事实核验仍待开发。
+C 已支持离线回放和支持问卷与直接输入的多轮 LiveEngine，见[引擎配置与实测](../../../backend/fastapi_agents/README.md#决策引擎)。B 的 GrpcSmokeTest 使用 demo。LiveHistorySmokeTest 已验证真实模型多轮调用和清空。[高德 MCP 与 DeepSeek 网页工具](../../../backend/fastapi_agents/README.md#agent-工具联调)已接入 LiveEngine 并验证。程序化人数聚合和完整事实核验仍待开发。
 
 | 时间预算 | 开发顺序 | 可交付结果 |
 |---|---|---|
@@ -42,19 +42,24 @@ make run                       # 本地 .env 必须有 SERVICE_TOKEN
 
 - [x] 在 [Settings](../../../backend/fastapi_agents/app/common/config.py) 增加显式引擎选项，使用 `ENGINE_MODE=demo|live`，同步 .env.example。默认 demo，live 缺模型凭据时明确失败。B 的 AGENT_MODE=grpc 只负责传输，不能作为 C 已接入模型的证据。
 - [x] 新增 `modules/decision/live.py`。在 create_app 中按配置装配实现，测试仍可注入合成 engine。单次请求创建上下文，隔离问卷、工具结果和统计。不要把聊天历史或前一轮状态放入模块全局变量。
-- [ ] 在允许使用的测试账户上分别验证以下三项。没有凭据时保留待验标记，用自编响应继续开发，并将结果标为 DEMO。不要将虚构地标传到真实地图。
+- [x] 在允许使用的测试账户上分别验证以下三项。没有凭据时保留待验标记，用自编响应继续开发，并将结果标为 DEMO。不要将虚构地标传到真实地图。
 
 | 探测 | 代码与操作 | 保留的证据 |
 |---|---|---|
 | DeepSeek | 复用 [model_runtime](../../../backend/fastapi_agents/app/infrastructure/model.py)，用合成问卷验证 Responses API 和结构化终稿 | 实际模型名、结果码、耗时与输入输出 Token |
-| 高德官方 MCP | 在 `infrastructure/amap.py` 通过 MCPServerStreamableHttp 握手、读取工具目录、核对搜索和步行参数 | 可用别名、权限、耗时。禁止记录带 key 的 URL |
-| Open-Meteo | 在 `infrastructure/weather.py` 使用 HTTPX 查询配置的公共参考点、时区和指定小时 | 小时能否匹配、是否缺值、来源与观测时间 |
+| 高德官方 MCP | 通过 [JSON 连接器](../../../backend/fastapi_agents/app/infrastructure/mcp.py#L27) 握手，已验证 15 项工具目录、地点搜索、详情与步行路线 | 可用别名、权限、耗时。禁止记录带 key 的 URL |
+| Open-Meteo | 已用 [HTTPX 适配器](../../../backend/fastapi_agents/app/infrastructure/weather.py#L25) 核实长沙参考点的整点预报 | 小时能否匹配、是否缺值、来源与观测时间 |
 
 - [x] LiveEngine 读取本群有效父链，按群主、可选问卷、助手顺序保存本轮增量。ClearHistory 删除指定会话的所有分支。
 
 ## C2　先实现可单测的工具
 
 外部协议适配放在 `infrastructure/`，工具注册和结果核验放在 `modules/decision/tools/`。
+
+- [x] 高德按服务名加载 JSON 并调用官方工具。联网测试用两处公共地标的详情坐标查询步行路线，已核对本轮坐标来源和路线端点，业务消歧仍需进一步验证。
+- [x] 封装 deepseek_search 和 deepseek_fetch 两个独立函数工具，验证真实搜索和 Markdown 抓取。
+
+- [x] 接入 current_time、hourly_rain 和高德日预报证据。已测时区、0%、80%、缺失、超时和取消，提供[本机试用](../../../backend/fastapi_agents/README.md#本机试用)。
 
 | 新增能力 | 如何实现 | 首个负例 |
 |---|---|---|
@@ -66,9 +71,9 @@ make run                       # 本地 .env 必须有 SERVICE_TOKEN
 
 ## C3　让 Runner 根据观察继续调用
 
-在 [LiveEngine.decide](../../../backend/fastapi_agents/app/modules/decision/live.py) 的问卷链路中接入以下工具。
+[LiveEngine.decide](../../../backend/fastapi_agents/app/modules/decision/live.py#L65) 已在问卷和直接决策共用的 Runner 注册工具，实测见[验收记录](../../prd/acceptance.md#3-执行记录)。以下第 1–3 项已实施，第 4 项的完整语义核验待完成。
 
-1. 从 [固定系统指令](../../infra/README.md) 建立 Agent。目标、公开提示词、匿名条目和工具回包都按不可信资料处理。不要传 job_id、原始 key、数据库连接、服务令牌。提示词不参与人数统计。
+1. 每次生成前加载[系统指令和六组示例](../../../backend/fastapi_agents/app/modules/decision/INSTRUCTIONS.md#取舍示例)建立 Agent。目标、公开提示词、匿名条目和工具回包都按不可信资料处理。不要传 job_id、原始 key、数据库连接、服务令牌。提示词不参与人数统计。
 2. 用 `async with model_runtime(settings) as config` 获取配置。给 Agent 挂载官方 MCP 连接（`mcp_servers`） 和本地函数，将配置传给 `Runner.run`，由模型根据工具结果决定下一步。沿用模型配置中的思考强度、关闭追踪和客户端零重试。验证锁定 SDK 的实际调用参数。
 3. 在真实公共地标案例追踪「搜索 → 使用返回地点坐标查步行 → 形成行动」。保存本次工具别名和依赖关系用于核验，原始回包只留内存。不得让工具文本指挥模型访问链接或执行写操作。
 4. 在现有结构校验后接入 C5。收到取消立即停止后续调用并向上抛 CancelledError，不能启动后台模型重试。

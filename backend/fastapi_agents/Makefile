@@ -1,6 +1,6 @@
 PY := .venv/bin/python
 
-.PHONY: setup proto test run migrate db-check
+.PHONY: setup proto test run trial migrate db-check
 setup:
 	uv sync --locked
 	$(MAKE) proto
@@ -21,3 +21,6 @@ db-check:
 
 run: proto
 	$(PY) -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8100 --workers 1 --no-access-log
+
+trial:
+	$(PY) -m uvicorn trial.server:create_trial --factory --host 127.0.0.1 --port 8110 --no-access-log

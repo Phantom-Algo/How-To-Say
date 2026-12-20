@@ -8,8 +8,10 @@ from uuid import uuid4
 import grpc
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 from openai import AsyncOpenAI
 from pydantic import ValidationError
+from starlette.websockets import WebSocketDisconnect
 
 from app.common.config import DatabaseSettings, Settings
 from app.generated import decision_pb2 as pb
@@ -17,9 +19,11 @@ from app.generated.decision_pb2_grpc import DecisionServiceStub
 from app.infrastructure import model
 from app.infrastructure.stats import RunStats
 from app.main import create_app
-from app.modules.decision.engine import RunUsage
+from app.modules.decision import live
+from app.modules.decision.engine import RunUsage, Tool
 from app.modules.decision.live import LiveEngine
 from app.modules.decision.rpc import decode_request
+from trial import server
 
 
 def book_request():
@@ -59,6 +63,9 @@ async def test_deepseek_responses():
 @pytest.fixture
 def live_env(tmp_path, monkeypatch):
     # The test must use only its own environment, even on a developer's machine.
+    tool_file = tmp_path / "tools.json"
+    tool_file.write_text("{}")
+    monkeypatch.setenv("TOOLS_CONFIG_FILE", str(tool_file))
     settings = {
         "ENGINE_MODE": "live",
         "SERVICE_TOKEN": "test-token",
@@ -97,6 +104,31 @@ def provider(monkeypatch):
 
         async def respond(request):
             requests.append(request)
+            if case == "web" and len(requests) <= 2:
+                name, args = [
+                    ("deepseek_search", {"query": "公开参考资料", "count": 1}),
+                    ("deepseek_fetch", {"url": "https://docs.test/article"}),
+                ][len(requests) - 1]
+                return httpx.Response(
+                    200,
+                    json={
+                        "id": f"resp_{len(requests)}",
+                        "object": "response",
+                        "status": "completed",
+                        "created_at": 1800000000,
+                        "model": "fixture-model",
+                        "output": [
+                            {
+                                "type": "function_call",
+                                "call_id": f"call_{len(requests)}",
+                                "name": name,
+                                "arguments": json.dumps(args),
+                                "status": "completed",
+                            }
+                        ],
+                        "usage": {"input_tokens": 10, "output_tokens": 4, "total_tokens": 14},
+                    },
+                )
             if case == "unavailable":
                 return httpx.Response(402, json={"error": {"message": "private-upstream"}})
             if case == "timeout":
@@ -212,7 +244,8 @@ async def test_live_rpc(live_env, monkeypatch, unused_tcp_port, case, code, capl
     body = json.loads(request.content)
     assert body["model"] == "fixture-model"
     assert body["reasoning"] == {"effort": "max"}
-    assert not body["tools"] and body["store"] is False
+    assert [tool["name"] for tool in body["tools"]] == ["current_time"]
+    assert body["store"] is False
     assert body["text"]["format"]["type"] == "json_schema"
     assert "max_output_tokens" not in body
     for private in (req.job_id, "private-topic", "private-avoid", "test-token", "fixture-key"):
@@ -379,3 +412,138 @@ async def test_cleanup_waits_for_an_inflight_decision(
         with pytest.raises(grpc.aio.AioRpcError) as exc:
             await client.Decide(direct_request(request.session_id, request.job_id), metadata=auth)
         assert exc.value.code() == grpc.StatusCode.INVALID_ARGUMENT
+
+
+async def test_agent_search_fetch_and_long_proposal(live_env, provider, monkeypatch):
+    monkeypatch.setenv("TEST_WEB_KEY", "web-secret")
+    live_env.with_name("tools.json").write_text(
+        json.dumps(
+            {
+                "deepseek": {
+                    "base_url": "https://web.test/",
+                    "timeout_seconds": 3,
+                    "api_key_env": "TEST_WEB_KEY",
+                },
+                "mcpServers": {
+                    "amap": {
+                        "url": "https://map.test/mcp",
+                        "timeout_seconds": 3,
+                        "query_env": {"key": "ABSENT_KEY"},
+                    }
+                },
+            }
+        )
+    )
+    monkeypatch.delenv("ABSENT_KEY", raising=False)
+    requests, draft = provider("web")
+    text = "长文本依据" * 100
+    draft.update(
+        title=text,
+        action=text,
+        reasons=[text] * 8,
+        warnings=[text] * 7,
+        conflicts=[{"issue": text, "chosen": text, "reason": text, "basis": "FEASIBILITY"}],
+    )
+    paths = []
+
+    async def web(self, request):
+        paths.append(request.url.path)
+        if request.url.path == "/search":
+            return httpx.Response(
+                200,
+                json={
+                    "results": [
+                        {
+                            "title": "官方资料",
+                            "url": "https://docs.test/article",
+                            "summary": "long",
+                            "snippet": "summary",
+                        }
+                    ]
+                },
+            )
+        return httpx.Response(200, json={"title": "Article", "content": "private-page-body"})
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", web)
+    usage = RunUsage()
+    settings = Settings(_env_file=live_env, agent_database_url=None)
+    proposal = await LiveEngine(settings).decide(decode_request(book_request()), usage)
+    assert paths == ["/search", "/fetch"]
+    assert usage.tools == {Tool.WEB_SEARCH: 1, Tool.WEB_FETCH: 1}
+    assert (usage.input_tokens, usage.output_tokens) == (112, 61)
+    assert len(requests) == 3
+    assert all(b"web-secret" not in r.content for r in requests)
+    assert b"private-page-body" in requests[-1].content
+    schema = json.dumps(json.loads(requests[0].content)["text"]["format"])
+    assert "maxLength" not in schema and "maxItems" not in schema
+    assert proposal.model_dump(exclude={"mode", "evidence"}) == draft
+    assert proposal.mode == "DEGRADED"
+    assert [e.source for e in proposal.evidence] == ["group"]
+
+
+async def test_load_instructions_per_decision(live_env, provider, monkeypatch, tmp_path):
+    requests, _ = provider("complete")
+    path = tmp_path / "INSTRUCTIONS.md"
+    monkeypatch.setattr(live, "INSTRUCTIONS_PATH", path)
+    engine = LiveEngine(Settings(_env_file=live_env, agent_database_url=None))
+    for content in ("第一版指令", "修改后的指令"):
+        path.write_text(content, encoding="utf-8")
+        await engine.decide(decode_request(book_request()), RunUsage())
+        assert json.loads(requests[-1].content)["instructions"] == content
+    path.write_text(" ")
+    with pytest.raises(RuntimeError, match="Empty decision instructions"):
+        await engine.decide(decode_request(book_request()), RunUsage())
+    assert len(requests) == 2
+
+
+def test_trial_session(live_env, monkeypatch, provider):
+    requests, draft = provider("complete")
+    monkeypatch.setattr(server, "Settings", lambda **kw: Settings(_env_file=live_env, **kw))
+    origin = "http://127.0.0.1:8110"
+    ws = "ws://127.0.0.1:8110/session"
+    direct = {"goal": "读书会", "prompt": "再具体些", "opinions": []}
+    with TestClient(server.create_trial(), base_url=origin) as client:
+        home = client.get("/")
+        assert home.status_code == 200 and "不想要的" in home.text
+        with (
+            pytest.raises(WebSocketDisconnect),
+            client.websocket_connect(ws, headers={"origin": "http://other.test"}),
+        ):
+            pytest.fail("cross-origin socket accepted")
+        with client.websocket_connect(ws, headers={"origin": origin}) as socket:
+            assert socket.receive_json() == {"model": "fixture-model"}
+            socket.send_json({**direct, "goal": " "})
+            assert "error" in socket.receive_json()
+            socket.send_json(
+                {
+                    **direct,
+                    "opinions": [
+                        {"want": "科幻", "avoid": "历史"},
+                        {"want": "", "avoid": "历史"},
+                        {"want": "", "avoid": ""},
+                    ],
+                }
+            )
+            result = socket.receive_json()
+            assert result["proposal"]["action"] == draft["action"]
+            fact = result["proposal"]["evidence"][0]["fact"]
+            assert "3 份" in fact and "2 份" in fact
+            survey = json.loads(json.loads(requests[0].content)["input"][1]["content"])
+            assert survey["answers"] == [
+                {"想要的": "科幻", "不想要的": "历史"},
+                {"想要的": "", "不想要的": "历史"},
+                {"想要的": "", "不想要的": ""},
+            ]
+            socket.send_json(direct)
+            assert len(socket.receive_json()["proposal"]["evidence"]) == 2
+            assert [item["role"] for item in json.loads(requests[1].content)["input"]] == [
+                "user",
+                "user",
+                "assistant",
+                "user",
+            ]
+        with client.websocket_connect(ws, headers={"origin": origin}) as socket:
+            socket.receive_json()
+            socket.send_json(direct)
+            assert len(socket.receive_json()["proposal"]["evidence"]) == 1
+            assert len(json.loads(requests[2].content)["input"]) == 1

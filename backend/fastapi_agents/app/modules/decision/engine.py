@@ -11,6 +11,9 @@ from .models import DecisionInput, Proposal
 
 class Tool(StrEnum):
     SEARCH = "search"
+    DETAIL = "detail"
+    WEB_SEARCH = "deepseek_search"
+    WEB_FETCH = "deepseek_fetch"
     WALK = "walk"
     GEOCODE = "geocode"
     WEATHER = "weather"

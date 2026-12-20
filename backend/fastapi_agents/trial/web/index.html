@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>怎么说 · 群决策试用</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:,">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand">
+    <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#166954"/><path d="M8 12q0-3 4-3h12q4 0 4 4v8q0 4-4 4h-7l-6 4v-4q-3-1-3-4z" fill="#fff"/><path d="m13 17 3.5 3.5L23 14" stroke="#166954" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    怎么说<span>群决策试用</span>
+  </div>
+  <div class="controls"><span id="status" role="status">连接中</span><button id="reset" type="button"><i>＋</i>新讨论</button></div>
+</div></header>
+<main>
+<section class="card compose">
+  <div class="row">
+    <h1>发起讨论</h1>
+    <select id="sample" aria-label="载入示例">
+      <option value="">载入示例</option><option value="party">聚会时间</option>
+      <option value="rain">天气与出行</option><option value="book">读书会平票</option>
+      <option value="walk">步行路线</option><option value="web">查阅官网</option>
+    </select>
+  </div>
+  <form id="question">
+    <label for="goal">讨论目标</label>
+    <textarea id="goal" required rows="2" maxlength="500" placeholder="这次想一起决定什么？"></textarea>
+    <label for="prompt">群主补充 <small>选填</small></label>
+    <textarea id="prompt" rows="2" maxlength="1000" placeholder="例如，场地最晚开放到 23:00"></textarea>
+    <div class="switch"><button type="button" id="survey" aria-pressed="true">匿名问卷</button><button type="button" id="direct" aria-pressed="false">直接提问</button></div>
+    <div id="surveyArea">
+      <div class="row"><strong>成员意见 <small id="count"></small></strong><button type="button" id="add">＋ 添加一人</button></div>
+      <div class="columns"><span>想要的</span><span>不想要的</span></div>
+      <div id="opinions"></div>
+    </div>
+    <button class="primary" type="submit" id="submit" disabled>生成提案 <span>→</span></button>
+  </form>
+  <p class="privacy">将调用真实模型，请勿填写个人隐私。刷新后清空讨论。</p>
+</section>
+<section class="card results">
+  <div class="row"><h2>决策提案</h2><select id="round" aria-label="查看历史提案" hidden></select></div>
+  <div id="empty">
+    <svg viewBox="0 0 300 192" width="266" role="img" aria-label="不同意见汇聚成提案">
+      <ellipse cx="149" cy="166" rx="99" ry="10" fill="#e8eee9"/>
+      <g fill="none" stroke="#adc9bd" stroke-width="1.6" stroke-dasharray="4 6"><path d="M60 135C-6 89 107 15 199 42S324 175 201 149"/><path d="M32 121Q70 167 110 151"/></g>
+      <g transform="rotate(-11 96 88)"><path d="M48 62Q48 44 66 44H143Q161 44 161 62V98Q161 116 143 116H86L65 133V116Q48 116 48 98Z" fill="#f9c46f" stroke="#b5772e" stroke-width="1.5"/>
+      <g fill="#835722"><circle cx="77" cy="79" r="4"/><circle cx="92" cy="79" r="4"/><circle cx="107" cy="79" r="4"/></g></g>
+      <g transform="rotate(9 192 69)"><path d="M147 47Q147 31 163 31H226Q242 31 242 47V78Q242 94 226 94V107L205 94H163Q147 94 147 78Z" fill="#acd8c9" stroke="#569b84" stroke-width="1.6"/>
+      <path d="M170 55h49m-49 14h35" stroke="#327e68" stroke-width="5" stroke-linecap="round"/></g>
+      <path d="M98 94Q98 75 117 75H193Q212 75 212 94V129Q212 148 193 148H164L146 165V148H117Q98 148 98 129Z" fill="#176953" stroke="#105343" stroke-width="1.8"/>
+      <path d="m136 110 13 13 25-26" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="m56 23 3 9 9 3-9 3-3 9-3-9-9-3 9-3zM251 105l4 11 11 4-11 4-4 11-4-11-11-4 11-4z" fill="#f8b552"/>
+      <circle cx="128" cy="21" r="3" fill="#479278"/><circle cx="37" cy="106" r="5" fill="#86b4a4"/>
+    </svg>
+    <h3>还没有提案</h3>
+    <p>填写讨论目标和意见，或载入示例试一试。</p>
+  </div>
+  <div id="loading" role="status" hidden><div class="spinner"></div><h3>正在整理意见与核实信息</h3><p id="timer"></p></div>
+  <p role="alert" id="error" hidden></p>
+  <article id="output" hidden></article>
+  <form id="follow" hidden>
+    <textarea rows="2" maxlength="1000" required placeholder="补充新条件，继续追问…" aria-label="继续追问"></textarea>
+    <button type="submit" class="primary" aria-label="发送追问">↑</button>
+  </form>
+</section>
+</main>
+</body></html>

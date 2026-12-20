@@ -1,3 +1,5 @@
+from typing import Protocol
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -8,6 +10,14 @@ from .models import DecisionInput, Proposal
 
 class InvalidParent(Exception):
     """The requested history is outside this session or unavailable."""
+
+
+class TurnHistory(Protocol):
+    async def load(self, request: DecisionInput) -> tuple[list[dict], Proposal | None]: ...
+
+    async def save(
+        self, request: DecisionInput, messages: list[dict], proposal: Proposal
+    ) -> None: ...
 
 
 class History:

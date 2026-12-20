@@ -20,7 +20,7 @@ class Contract(BaseModel):
 
 
 Key = Annotated[str, StringConstraints(min_length=1, max_length=64)]
-Line = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+ProposalText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class Section(Contract):
@@ -79,7 +79,7 @@ class DecisionInput(Contract):
 
 class Evidence(Contract):
     source: Literal["group", "amap_mcp", "open_meteo", "campus_demo"]
-    fact: Line
+    fact: ProposalText
     observed_at: AwareDatetime
 
     @field_validator("observed_at", mode="before")
@@ -96,24 +96,22 @@ class Evidence(Contract):
 
 
 class Conflict(Contract):
-    issue: Line
-    chosen: Line
-    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    issue: ProposalText
+    chosen: ProposalText
+    reason: ProposalText
     basis: Literal["MAJORITY", "TIE", "FEASIBILITY"]
 
 
 class ProposalDraft(Contract):
-    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
-    action: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=250)]
-    reasons: list[Line] = Field(min_length=1, max_length=4)
-    warnings: list[
-        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
-    ] = Field(max_length=6)
+    title: ProposalText
+    action: ProposalText
+    reasons: list[ProposalText] = Field(min_length=1)
+    warnings: list[ProposalText]
     conflicts: list[Conflict]
 
 
 class Proposal(ProposalDraft):
-    evidence: list[Evidence] = Field(min_length=1, max_length=6)
+    evidence: list[Evidence] = Field(min_length=1)
     mode: Literal["LIVE", "DEGRADED", "DEMO"]
 
     @model_validator(mode="after")
