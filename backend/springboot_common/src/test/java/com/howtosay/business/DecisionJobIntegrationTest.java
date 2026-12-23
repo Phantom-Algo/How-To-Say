@@ -233,6 +233,8 @@ class DecisionJobIntegrationTest {
                 + "AND kind = 'DECIDING'", Integer.class, s.roomId(), s.roundId())).isEqualTo(2);
 
         DecisionInput second = jobs.claimNext().orElseThrow();
+        assertThat(first.manualRetry()).isFalse();
+        assertThat(second.manualRetry()).isTrue();
         assertThat(second.jobId()).isNotEqualTo(first.jobId());
         assertThat(second.asOf()).isEqualTo(closedAt.toInstant(ZoneOffset.UTC));
         jobs.fail(second.jobId(), new DecisionException(FailureEnum.TIMEOUT, true));

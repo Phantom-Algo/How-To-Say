@@ -3,6 +3,7 @@ package com.howtosay.business;
 import com.howtosay.agent.v1.DecisionServiceGrpc;
 import com.howtosay.business.modules.decision.error.DecisionException;
 import com.howtosay.business.modules.decision.infrastructure.client.GrpcDecisionGateway;
+import com.howtosay.business.modules.decision.domain.value.DecisionInput;
 import io.grpc.CallOptions;
 import io.grpc.Channel;
 import io.grpc.ClientCall;
@@ -42,6 +43,14 @@ class GrpcDeadlineTest {
                 .run(context -> {
                     assertThatThrownBy(() -> context.getBean(GrpcDecisionGateway.class).decide(input))
                             .isInstanceOf(DecisionException.class);
+                    assertThat(options.get().getDeadline().timeRemaining(TimeUnit.MILLISECONDS))
+                            .isBetween(1L, 10000L);
+                    assertThat(options.get().isWaitForReady()).isFalse();
+                    var retry = new DecisionInput("retry", input.goal(), input.prompt(), input.questionnaire(),
+                            input.answers(), input.asOf(), input.sessionId(), input.parentJobId(), true);
+                    assertThatThrownBy(() -> context.getBean(GrpcDecisionGateway.class).decide(retry))
+                            .isInstanceOf(DecisionException.class);
+                    assertThat(options.get().isWaitForReady()).isTrue();
                     assertThat(options.get().getDeadline().timeRemaining(TimeUnit.MILLISECONDS))
                             .isBetween(1L, 10000L);
                 });

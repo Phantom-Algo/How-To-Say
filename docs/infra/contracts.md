@@ -119,7 +119,7 @@ make setup  # 已安装依赖时可直接 make proto
 | DecisionResult | 回显 job_id 和一份 proposal。C 用 Pydantic 校验，B 映射到 OpenAPI 的 Proposal，复核长度、条数、枚举和来源。拒绝缺失消息、无效时间、未知枚举及 UNSPECIFIED。Timestamp 转 RFC 3339，枚举取名称，空列表显式输出 []，未填写的 text 保留空字符串 |
 | Proposal | title、action、reasons、evidence、warnings、mode、conflicts 均须出现在公开 JSON 中。分歧逐项给出 issue、chosen、reason、basis（MAJORITY、TIE、FEASIBILITY）。来源仅允许 group、amap_mcp、open_meteo、campus_demo。证据包含概括事实和 observed_at。信息不足用 DEGRADED 并写明缺失项，虚构数据强制 DEMO。意见冲突仍是成功结果 |
 
-⚠️ 修改说明（张津涛，2026-12-20 15:40，待解决）。原提案长度和条数校验会丢弃已查得的有效答案。按用户要求，DecisionResult 中的提案取消文本长度和数组条数上限，B、C 仍校验必填、非空、枚举、时间和来源。旧值及协调方案见 [CF07](../expected_conflicts/20261220-1540-design-提案输出长度.md#cf07-提案正文与列表)。
+⚠️ 修改说明（张津涛，2026-12-20 15:40，已解决）。原提案长度和条数校验会丢弃已查得的有效答案。按用户要求，DecisionResult 中的提案取消文本长度和数组条数上限，B、C 仍校验必填、非空、枚举、时间和来源。旧值及协调方案见 [CF07](../expected_conflicts/20261220-1540-design-提案输出长度.md#cf07-提案正文与列表)。
 
 **会话规则**　空 session_id 且无父任务的旧问卷按单次执行。多轮消息依次为固定系统指令、有效历史、当前群主消息、可选匿名问卷。会话、任务及群标识不发送给模型。跨会话、父节点缺失或输入类型冲突返回 INVALID_ARGUMENT。历史库不可用返回 UNAVAILABLE。ClearHistory 接收旧 session_id，按会话删除所有分支并返回 google.protobuf.Empty，重复删除成功，仍在处理中的会话稍后重试。
 
@@ -134,6 +134,8 @@ make setup  # 已安装依赖时可直接 make proto
 | 解散或任务失效导致取消 | 不写回 | 丢弃结果 |
 
 仅初次任务的可重试故障允许群主手动重试一次，沿用冻结的目标、输入、as_of、会话和有效父任务，分配新 job_id。超时不能保证外部供应商未计费。
+
+**联调记录（张津涛，2026-12-20 17:11，已解决）**　C 离线后，gRPC 通道可能仍在退避。B 保留首轮快速失败行为，仅在群主手动重试时使用 [wait-for-ready](../../backend/springboot_common/src/main/java/com/howtosay/business/modules/decision/infrastructure/client/GrpcDecisionGateway.java#L28)。等待连接和执行共用原 gRPC 期限，无自动重发，重试次数、HTTP 和 protobuf 字段不变。
 
 ## I1–I3 · HTTP 错误与模拟
 

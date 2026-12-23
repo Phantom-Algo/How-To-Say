@@ -98,7 +98,7 @@ public class DecisionJobServiceImpl implements DecisionJobService {
                     ? List.of() : answers.findEntriesByRound(candidate.roundId());
             DecisionInput input = new DecisionInput(candidate.jobId(), round.goal(), round.prompt(),
                     round.questionnaire(), entries, round.collectionClosedAt(),
-                    session, room.agentHeadJobId() == null ? "" : room.agentHeadJobId());
+                    session, room.agentHeadJobId() == null ? "" : room.agentHeadJobId(), locked.attempt() == 2);
             return Optional.of(input);
         } catch (BusinessException | IllegalArgumentException | IllegalStateException invalid) {
             failLocked(room, round, locked, new DecisionException(FailureEnum.INVALID_RESULT, false), now);

@@ -10,7 +10,7 @@
 
 | 负责人 | 目录与技术栈 | 职责 |
 |---|---|---|
-| A · H5 | `frontend/` · Vue 3、Vite、TypeScript、Pinia、浏览器 fetch、Vitest | 移动端浏览器访问。账号、我的群、群信息流、问卷配置四个视图。只请求同源的 `/api/v1`，由 Vite 代理至 B |
+| A · H5 | `frontend/` · Vue 3、Vite、JavaScript、浏览器 fetch、Node Test Runner | [两个入口](../../frontend/测试说明.md#双入口检查)加载同一套响应式页面。只请求同源的 `/api/v1`，由 Vite 代理至 B |
 | B · 业务后端 | [`backend/springboot_common/`](../../backend/springboot_common/README.md) · Java 21、Maven、Spring Boot 3、Spring MVC、Spring Security、[MyBatis-Plus](https://baomidou.com/getting-started/install/)、MySQL Connector/J、[Spring Data Redis](https://docs.spring.io/spring-data/redis/reference/redis/redis-cache.html)、gRPC Java、JUnit 5 | 提供 I1–I3。以 MySQL 事务裁定权限、时间、提交与计票。通过 I4 领取任务，作为 I5 客户端向 C 发起决策，校验后公示 |
 | C · Agent 后端 | [`backend/fastapi_agents/`](../../backend/fastapi_agents/README.md) · Python 3.12、FastAPI、Uvicorn、grpcio / grpcio-tools、[OpenAI Agents SDK](https://openai.github.io/openai-agents-python/)、Pydantic、HTTPX、[SQLAlchemy 2 + asyncmy](https://docs.sqlalchemy.org/en/20/dialects/mysql.html)、pytest | 提供 I5，负责 I6–I8。Runner 负责多轮工具调用，Python 负责按人数统计、核验证据和记录耗时。模型默认 DeepSeek Flash，可配置 |
 
@@ -36,12 +36,12 @@
 
 | 进程 | 监听地址或连接目标 | 关键配置 |
 |---|---|---|
-| A · Vite 预览 | `<电脑局域网 IPv4>:5173`，唯一供手机访问的入口 | `VITE_API_BASE=/api/v1`、`VITE_MOCK=false`，构建前设置。所有前端配置均视为公开信息 |
+| A · Vite 预览 | `<电脑局域网 IPv4>:5173`，唯一供手机访问的入口 | `VITE_API_BASE=/api/v1`，构建前设置。所有前端配置均视为公开信息 |
 | B · Spring Boot | `127.0.0.1:8080` | `SERVER_ADDRESS=127.0.0.1`、`SERVER_PORT=8080`、`SPRING_DATASOURCE_*`、`SPRING_DATA_REDIS_*`、`JWT_SECRET`、`ANSWER_REUSE_KEY`、`SERVICE_TOKEN`、`AGENT_GRPC_TARGET=127.0.0.1:50051`、`AGENT_MODE=grpc` |
 | C · 单个 Python 进程 | `127.0.0.1:8100/healthz` 和 gRPC `127.0.0.1:50051` | `GRPC_BIND=127.0.0.1:50051`、`SERVICE_TOKEN`、`AGENT_DATABASE_URL`、`ENGINE_MODE`、`DEEPSEEK_API_KEY`、`MODEL_NAME`、`DEEPSEEK_BASE_URL`、`DEEPSEEK_REASONING_EFFORT`、`AMAP_WEB_SERVICE_KEY`、`TOOLS_CONFIG_FILE`。单 worker，关闭自动重载，避免重复绑定 gRPC 端口 |
 | 已有 MySQL、Redis | 通过 `127.0.0.1` 连接，默认 3306、6379 | 以本机实际配置为准，无需对手机开放。凭据放在各自未入库的本地环境配置中 |
 
-在 `vite.config.ts` 中给开发和预览配置相同的[代理](https://vite.dev/config/server-options#server-proxy)。保留完整路径，例如 `/api/v1/rooms` 经代理仍为 `/api/v1/rooms`。
+在两个入口的 `vite.config.js` 中给开发和预览配置相同的[代理](https://vite.dev/config/server-options#server-proxy)。保留完整路径，例如 `/api/v1/rooms` 经代理仍为 `/api/v1/rooms`。
 
 ```ts
 import { defineConfig } from 'vite'
@@ -68,11 +68,11 @@ export default defineConfig({
 
 [当前框架启动与测试命令](../../backend/README.md)
 
-**演示前检查顺序**（应用实现后）
+**演示前检查顺序**
 
 1. 电脑与手机连接同一可信 Wi-Fi，确认设备间可互访。查看电脑当前 Wi-Fi 的 IPv4，例如 `192.168.1.23`。只为演示网段放行 TCP 5173。局域网 HTTP 仅使用临时账号、测试密码和合成问卷。
 2. 确认已有 MySQL 和 Redis 可用，预建 hts_business、hts_agent，配置连接后在 backend/fastapi_agents 执行 `make migrate && make db-check`。启动 C，电脑访问 `http://127.0.0.1:8100/healthz`，检查 gRPC 已成功绑定。启动 B，用[合成请求](grpc-examples.json)验证 I5，健康检查本身无法证明模型和工具可用。
-3. 在 `frontend/` 运行 `npm run build`，然后运行 `npm run preview -- --host 192.168.1.23 --port 5173 --strictPort`，把示例 IP 替换为电脑实际地址。手机打开 `http://192.168.1.23:5173/`，用不同账号完成建群、加群、提交、公示与投票。
+3. 在 `frontend/手机端/` 运行 `pnpm install --frozen-lockfile` 和 `pnpm build`，然后运行 `pnpm exec vite preview --host 192.168.1.23 --port 5173 --strictPort`，把示例 IP 替换为电脑实际地址。手机打开 `http://192.168.1.23:5173/`，用不同账号完成建群、加群、提交、公示与投票。
 4. 页面打不开时检查 IP、访客网络隔离和防火墙。页面能开但登录失败时检查浏览器请求是否同源、代理路径与 B 的监听地址。只有生成失败时检查 50051、服务令牌和外网。切换 Wi-Fi 后重新绑定新 IP，演示结束关闭预览。
 
 **容量估算**　200 人各每 2 秒读一次快照约为 100 次 GET/秒/群，未含补读和集中提交。轮询错开启动，用本机压测验证缓存命中、数据库负载与响应时间。

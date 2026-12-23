@@ -10,7 +10,7 @@
 | Java → gRPC → Python | 先启动 C，再在 B 运行联调测试 | `GrpcSmokeTest` 返回 DEMO |
 | Agent 历史与统计库迁移 | C、MySQL 8+ | `make migrate && make db-check` 更新至最新版本并检查结构 |
 | 注册登录 | B、MySQL 8+、Redis | 注册后登录得到相同 user_id，错误口令为 401 |
-| 完整群流程、真实工具 | 待 [B](../docs/tasks/B/README.md) 和 [C](../docs/tasks/C/README.md) 补齐用例 | 见 [T01–T10](../docs/prd/acceptance.md) |
+| 完整群流程、真实工具 | [五账号联调](../frontend/测试说明.md#浏览器回归)使用 C demo，真实工具单独验证 | 见 [T01–T10](../docs/prd/acceptance.md) |
 
 ## 首次配置
 
@@ -57,5 +57,5 @@ AGENT_MODE=grpc mvn spring-boot:run
 | 缺生成文件 | C 执行 `make proto`，B 执行 `mvn clean test`。保持 docs/infra 相对路径 |
 | UNAUTHENTICATED 或 UNAVAILABLE | 核对服务令牌、回环端口、进程和重启后的配置，不打印 metadata |
 | 统计表无记录 | 检查是否启用统计、独立账号权限和可信公钥。写入异步完成，失败不会重发模型请求 |
-| HTTP 401 / 404 | 携带有效用户 JWT。当前只有注册登录已挂载，其他接口按任务接入 |
+| HTTP 401 / 404 | 携带有效用户 JWT。检查群成员身份、群 ID 和 Vite 代理是否保留 /api/v1 前缀 |
 | 构建或启动异常 | 用 `mvn -v` 确认 JDK 21，运行 jar 时先停旧进程再重新打包。C 使用一个 worker，关闭 reload |

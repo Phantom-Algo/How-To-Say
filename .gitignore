@@ -26,3 +26,9 @@ docs/project
 # Local independent thinking area
 .trae/
 *.miora
+
+# 答辩材料
+答辩材料
+
+# pnpm
+.pnpm-store/

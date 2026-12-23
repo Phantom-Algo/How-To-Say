@@ -9,7 +9,13 @@ import java.util.Objects;
 /** Direct owner input or accepted anonymous submissions. No notice, room, account, membership or ballot fields. */
 public record DecisionInput(String jobId, String goal, String prompt, Questionnaire questionnaire,
                             List<List<Questionnaire.Entry>> answers, Instant asOf,
-                            String sessionId, String parentJobId) {
+                            String sessionId, String parentJobId, boolean manualRetry) {
+    public DecisionInput(String jobId, String goal, String prompt, Questionnaire questionnaire,
+                         List<List<Questionnaire.Entry>> answers, Instant asOf,
+                         String sessionId, String parentJobId) {
+        this(jobId, goal, prompt, questionnaire, answers, asOf, sessionId, parentJobId, false);
+    }
+
     public DecisionInput(String jobId, String goal, String prompt, Questionnaire questionnaire,
                          List<List<Questionnaire.Entry>> answers, Instant asOf) {
         this(jobId, goal, prompt, questionnaire, answers, asOf, "", "");

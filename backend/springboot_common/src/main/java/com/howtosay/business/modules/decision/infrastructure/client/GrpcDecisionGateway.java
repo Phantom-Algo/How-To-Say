@@ -25,7 +25,10 @@ public record GrpcDecisionGateway(DecisionServiceBlockingStub stub,
 
     public Proposal decide(DecisionInput input) {
         try {
-            var result = stub.withDeadlineAfter(deadlineSeconds, TimeUnit.SECONDS).decide(DecisionProtoAdapter.encode(input));
+            // A recovering channel may still be backing off when the owner uses the only retry.
+            var call = stub.withDeadlineAfter(deadlineSeconds, TimeUnit.SECONDS);
+            if (input.manualRetry()) call = call.withWaitForReady();
+            var result = call.decide(DecisionProtoAdapter.encode(input));
             return DecisionProtoAdapter.decode(input.jobId(), result);
         } catch (StatusRuntimeException ex) {
             throw mapError(ex.getStatus().getCode());
