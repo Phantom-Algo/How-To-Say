@@ -7,7 +7,7 @@
 ## Flyway 业务库迁移
 
 1. 在 MySQL 中预建 `hts_business`，配置本目录的 `.env`。首次启动自动执行 [V1__init_business.sql](src/main/resources/db/migration/V1__init_business.sql)，创建 11 张业务表。[V2](src/main/resources/db/migration/V2__agent_history.sql#L1) 给 rooms 增加会话和有效父任务，并创建 agent_history_cleanup。Flyway 在同库的 `flyway_schema_history` 中记录版本与校验和。
-2. 后续修改在同一目录新增脚本，例如 `V3__add_room_index.sql`。并行开发时先协调版本号，合并前确认没有重号。已经应用的脚本保持不变。迁移只操作当前数据源，脚本中不切库。
+2. [V3](src/main/resources/db/migration/V3__room_created_at.sql#L1) 新增建群时间，旧群按首次群码到期时间减 300 秒回填。[V4](src/main/resources/db/migration/V4__room_notice.sql#L1) 从当前轮次回填群公告和版本，允许独立公告不关联轮次。后续修改在同一目录新增脚本。并行开发时先协调版本号，合并前确认没有重号。已经应用的脚本保持不变。迁移只操作当前数据源，脚本中不切库。
 3. 再次启动会校验历史并执行待处理版本。默认禁止 clean 和自动 baseline。若已有手工建表且无历史记录，先备份并逐项核对结构，再制定接管方案。不要直接删除表或跳过校验。
 
 集成测试会迁移并清空专用库 `hts_business_test` 中的测试数据，需提前创建空库。运行下列命令会对当前配置的业务库应用待执行迁移，再检查历史记录和业务表。

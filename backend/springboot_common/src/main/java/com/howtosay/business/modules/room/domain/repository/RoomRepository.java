@@ -13,6 +13,7 @@ public interface RoomRepository {
     void insert(Room room);
     int clearExpiredCodes(Instant now);
     void updateGoal(String roomId, String goal);
+    void updateNotice(String roomId, String notice);
     void activateRound(String roomId, String roundId);
     void setSession(String roomId, String sessionId);
     void publishHead(String roomId, String jobId);

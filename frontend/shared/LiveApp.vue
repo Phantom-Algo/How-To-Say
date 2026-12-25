@@ -42,13 +42,13 @@ function signOut(expired) {
 
 <template>
   <AuthView v-if="!user" :message="message" @success="signedIn" />
-  <div v-else class="live">
+  <Room v-else-if="roomId" :key="roomId" :id="roomId" :account="user.user_id" @back="navigate('', $event)" @expired="signOut(true)" />
+  <div v-else class="live home">
     <header class="mast">
       <button class="wordmark" @click="navigate()"><img :src="logo" alt="">怎么说</button>
-      <span>{{ user.username }}</span>
+      <span :title="user.username">{{ user.username }}</span>
       <button class="link" @click="signOut(false)">退出登录</button>
     </header>
-    <Room v-if="roomId" :key="roomId" :id="roomId" :account="user.user_id" @back="navigate('', $event)" @expired="signOut(true)" />
-    <Directory v-else :message="message" @enter="navigate" @expired="signOut(true)" />
+    <Directory :message="message" @enter="navigate" @expired="signOut(true)" />
   </div>
 </template>

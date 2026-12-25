@@ -41,6 +41,9 @@ public interface RoomMapper extends BaseMapper<RoomDO> {
     @Update("UPDATE rooms SET goal = #{goal}, revision = revision + 1 WHERE room_id = #{roomId}")
     int updateGoal(@Param("roomId") String roomId, @Param("goal") String goal);
 
+    @Update("UPDATE rooms SET notice = #{notice}, notice_rev = notice_rev + 1 WHERE room_id = #{roomId}")
+    void updateNotice(@Param("roomId") String roomId, @Param("notice") String notice);
+
     @Update("UPDATE rooms SET current_round_id = #{roundId}, revision = revision + 1 WHERE room_id = #{roomId}")
     int activateRound(@Param("roomId") String roomId, @Param("roundId") String roundId);
 
@@ -52,10 +55,11 @@ public interface RoomMapper extends BaseMapper<RoomDO> {
     int dissolve(@Param("roomId") String roomId, @Param("now") LocalDateTime now);
 
     @Select("""
-            SELECT r.room_id, r.goal, r.owner_id, rd.phase AS phase
+            SELECT r.room_id, r.goal, r.owner_id, rd.phase, r.created_at, e.created_at AS last_message_at
             FROM rooms r
             JOIN room_members m ON m.room_id = r.room_id AND m.user_id = #{userId} AND m.left_at IS NULL
             LEFT JOIN rounds rd ON rd.id = r.current_round_id
+            LEFT JOIN room_events e ON e.room_id = r.room_id AND e.seq = r.last_event_seq
             WHERE r.dissolved_at IS NULL
             ORDER BY r.room_id
             """)

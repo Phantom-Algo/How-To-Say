@@ -370,6 +370,64 @@ class RoomIntegrationTest {
     }
 
     @Test
+    void rosterIsPrivateToMembersAndOnlyOwnerCanRemoveAnotherMember() throws Exception {
+        TestUser owner = user("owner");
+        TestUser b = user("member");
+        TestUser outsider = user("outsider");
+        String id = commands.createRoom(owner.id(), "读书会");
+        commands.joinRoom(b.id(), codeOf(id));
+        String path = "/api/v1/rooms/" + id + "/members";
+        mvc.perform(get(path).header("Authorization", bearer(outsider.id()))).andExpect(status().isForbidden());
+        mvc.perform(get(path).header("Authorization", bearer(b.id())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].role").value("OWNER"))
+                .andExpect(jsonPath("$.items[1].username").value(b.username()))
+                .andExpect(jsonPath("$.items[1].user_id").isEmpty())
+                .andExpect(jsonPath("$.items[1].submitted").doesNotExist())
+                .andExpect(jsonPath("$.items[1].voted").doesNotExist());
+        mvc.perform(get(path).header("Authorization", bearer(owner.id())))
+                .andExpect(jsonPath("$.items[1].user_id").value(b.id()));
+        mvc.perform(delete(path + "/" + owner.id()).header("Authorization", bearer(b.id())))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete(path + "/" + owner.id()).header("Authorization", bearer(owner.id())))
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(delete(path + "/" + b.id()).header("Authorization", bearer(owner.id())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.member_count").value(1));
+        mvc.perform(get(path).header("Authorization", bearer(b.id()))).andExpect(status().isForbidden());
+        assertThat(queries.myRooms(b.id()).rooms()).isEmpty();
+    }
+
+    @Test
+    void independentNoticeWorksBeforeFirstRoundAndOnlyEmitsChanges() throws Exception {
+        TestUser owner = user("owner");
+        TestUser member = user("member");
+        String id = commands.createRoom(owner.id(), "晚餐");
+        commands.joinRoom(member.id(), codeOf(id));
+        String url = "/api/v1/rooms/" + id + "/notice";
+        String body = json.writeValueAsString(java.util.Map.of("notice", " 周五集合 "));
+        mvc.perform(patch(url).header("Authorization", bearer(member.id()))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(patch(url).header("Authorization", bearer(owner.id()))
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.notice").value("周五集合"))
+                    .andExpect(jsonPath("$.last_event_seq").value(1));
+        }
+        var query = new RoomQuery(member.id(), id);
+        assertThat(queries.listEvents(query, 0).items()).singleElement().satisfies(event -> {
+            assertThat(event.roundId()).isNull();
+            assertThat(event.text()).isEqualTo("群主设置了公告：周五集合");
+        });
+        mvc.perform(patch(url).header("Authorization", bearer(owner.id()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(java.util.Map.of("notice", "字".repeat(501)))))
+                .andExpect(status().isUnprocessableEntity());
+        commands.updateNotice(new RoomCommand(owner.id(), id), "");
+        assertThat(queries.getRoom(query).notice()).isEmpty();
+        assertThat(queries.listEvents(query, 1).items().getFirst().text()).isEqualTo("群主已清空公告");
+    }
+
+    @Test
     void myRoomsListsActiveRoomsAndLatestApplicationPerRoom() {
         TestUser owner = user("owner");
         TestUser b = user("memberb");
@@ -393,6 +451,33 @@ class RoomIntegrationTest {
             assertThat(app.roomId()).isEqualTo(rejectedRoom);
             assertThat(app.status()).isEqualTo(RequestStatusEnum.REJECTED);
         });
+    }
+
+    @Test
+    void directoryReportsCreationAndLastMessageForOwnerAndMember() throws Exception {
+        TestUser owner = user("owner");
+        TestUser member = user("member");
+        String roomId = commands.createRoom(owner.id(), "周末去哪玩");
+        commands.joinRoom(member.id(), codeOf(roomId));
+        DirectoryView.Room initial = queries.myRooms(member.id()).rooms().getFirst();
+        assertThat(initial.createdAt()).isNotNull();
+        assertThat(initial.lastMessageAt()).isNull();
+
+        String round = seedRound(roomId, "周末去哪玩");
+        jdbc.update("""
+                INSERT INTO room_events(room_id, seq, round_id, kind, created_at, text)
+                VALUES (?, 1, ?, 'PROMPT', '2026-12-23 01:10:00', '室内活动'),
+                       (?, 2, ?, 'PUBLISHED', '2026-12-23 01:11:00', '已公示')
+                """, roomId, round, roomId, round);
+        jdbc.update("UPDATE rooms SET last_event_seq = 1 WHERE room_id = ?", roomId);
+        assertThat(queries.myRooms(owner.id()).rooms().getFirst().lastMessageAt())
+                .isEqualTo(Instant.parse("2026-12-23T01:10:00Z"));
+        jdbc.update("UPDATE rooms SET last_event_seq = 2 WHERE room_id = ?", roomId);
+        mvc.perform(get("/api/v1/rooms").header("Authorization", bearer(member.id())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rooms[0].role").value("MEMBER"))
+                .andExpect(jsonPath("$.rooms[0].created_at").value(initial.createdAt().toString()))
+                .andExpect(jsonPath("$.rooms[0].last_message_at").value("2026-12-23T01:11:00Z"));
     }
 
     @Test

@@ -9,6 +9,8 @@ public class RoomDO {
     @TableId public String roomId;
     public String ownerId;
     public String goal;
+    public String notice;
+    public Integer noticeRev;
     public String code;
     public LocalDateTime codeExpiresAt;
     public String currentRoundId;

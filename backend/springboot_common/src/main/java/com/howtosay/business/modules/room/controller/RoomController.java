@@ -8,11 +8,13 @@ import com.howtosay.business.modules.room.dto.cmd.RoomCommand;
 import com.howtosay.business.modules.room.dto.query.RoomQuery;
 import com.howtosay.business.modules.room.dto.req.GoalRequest;
 import com.howtosay.business.modules.room.dto.req.JoinRoomRequest;
+import com.howtosay.business.modules.room.dto.req.NoticeRequest;
 import com.howtosay.business.modules.room.dto.req.ReviewRequest;
 import com.howtosay.business.modules.room.dto.resp.DepartureResponse;
 import com.howtosay.business.modules.room.dto.resp.DirectoryResponse;
 import com.howtosay.business.modules.room.dto.resp.FeedResponse;
 import com.howtosay.business.modules.room.dto.resp.JoinOutcomeResponse;
+import com.howtosay.business.modules.room.dto.resp.MemberListResponse;
 import com.howtosay.business.modules.room.dto.resp.PendingListResponse;
 import com.howtosay.business.modules.room.dto.resp.RequestStatusResponse;
 import com.howtosay.business.modules.room.dto.resp.RoomResponse;
@@ -33,6 +35,25 @@ import static com.howtosay.business.modules.room.assembler.RoomResponseAssembler
 @RequestMapping("/api/v1/rooms")
 public record RoomController(RoomCommandService commands, RoomQueryService queries,
                              AttemptLimiter limiter) implements RoomApi {
+    @Override
+    public MemberListResponse listMembers(Principal actor, @PathVariable("room_id") String roomId) {
+        return toMemberListResponse(queries.listMembers(new RoomQuery(actor.getName(), roomId)));
+    }
+
+    @Override
+    public RoomResponse removeMember(Principal actor, @PathVariable("room_id") String roomId,
+                                     @PathVariable("user_id") String userId) {
+        commands.removeMember(new RoomCommand(actor.getName(), roomId), userId);
+        return getRoom(actor, roomId);
+    }
+
+    @Override
+    public RoomResponse updateNotice(Principal actor, @PathVariable("room_id") String roomId,
+                                     @RequestBody NoticeRequest input) {
+        commands.updateNotice(new RoomCommand(actor.getName(), roomId), input.notice());
+        return getRoom(actor, roomId);
+    }
+
     @Override
     public RoomResponse clearAgentHistory(Principal actor, @PathVariable("room_id") String roomId) {
         commands.clearAgentHistory(new RoomCommand(actor.getName(), roomId));

@@ -82,9 +82,9 @@ export default defineConfig({
 | 建议表 | 必需字段与约束 |
 |---|---|
 | users | id、username（二进制排序或等效大小写敏感唯一约束）、password_hash |
-| rooms / room_members | 全局唯一 room_id、有效期内唯一的六位 code、code_expires_at、owner_id、goal（可修改，1–500 字）、current_round_id、agent_session_id、agent_head_job_id、revision、last_event_seq、dissolved_at。成员唯一 (room_id,user_id)，membership_epoch 区分各次入群，重新加入时递增，仅用于隔离旧权限，不影响凭码免审 |
+| rooms / room_members | 全局唯一 room_id、有效期内唯一的六位 code、created_at、code_expires_at、notice、notice_rev、owner_id、goal（可修改，1–500 字）、current_round_id、agent_session_id、agent_head_job_id、revision、last_event_seq、dissolved_at。成员唯一 (room_id,user_id)，membership_epoch 区分各次入群，重新加入时递增，仅用于隔离旧权限，不影响凭码免审 |
 | join_requests | 申请 ID、群、申请人、时间、状态。同一用户同群最多一条待审申请 |
-| room_events | (room_id,seq) 唯一，关联轮次和公开消息类型、文本及公示快照，仅群内可读 |
+| room_events | (room_id,seq) 唯一，保存公开消息类型、文本及公示快照，仅群内可读。独立公告的 round_id 为空，其他消息关联所属轮次 |
 | answer_reuse | 按群、用户、成员批次和源轮次隔离，单独加密保存上一轮发布的题目名称和本人回答，保留空字符串。按去掉首尾空白的名称精确匹配，返回本轮 key。密钥独立于数据库，不关联匿名正文 ID，不存票向 |
 | rounds | id、room_id、number、phase、goal（发布时保存的本轮目标）、config_json、prompt_rev、notice_rev、eligible_count、deadline_at、collection_closed_at、closed_at、active_job_id、proposal_json、failure、tally_json。唯一 (room_id,number)，索引 (phase,deadline_at) |
 | round_members | (round_id,user_id) 主键，开始时复制名单和 membership_epoch，含 submitted、voted 两个布尔回执。无正文、票向和内容外键 |

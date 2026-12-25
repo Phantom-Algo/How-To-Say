@@ -118,9 +118,10 @@ public class RoundCommandServiceImpl implements RoundCommandService {
         }
         String prompt = command.prompt();
         boolean direct = command.questionnaire() == null;
-        String notice = direct ? (previous == null ? "" : previous.notice()) : command.notice();
+        String notice = direct ? room.notice() : command.notice();
         int promptRev = promptRev(previous, prompt);
-        int noticeRev = noticeRev(previous, notice);
+        String noticeText = room.noticeEventText(notice);
+        int noticeRev = room.noticeRev() + (noticeText == null ? 0 : 1);
         String roundId = IdUtils.newId();
         int number = previous == null ? 1 : previous.number() + 1;
         Instant now = clock.now();
@@ -140,8 +141,10 @@ public class RoundCommandServiceImpl implements RoundCommandService {
             appendEvent(room.roomId(), roundId, EventKindEnum.DECIDING, "正在生成提案", now);
             return;
         }
-        String noticeText = noticeEventText(previous, notice);
-        if (noticeText != null) appendEvent(room.roomId(), roundId, EventKindEnum.NOTICE, noticeText, now);
+        if (noticeText != null) {
+            rooms.updateNotice(room.roomId(), notice);
+            appendEvent(room.roomId(), roundId, EventKindEnum.NOTICE, noticeText, now);
+        }
         appendEvent(room.roomId(), roundId, EventKindEnum.COLLECTING,
                 "第 " + number + " 轮开始收集意见 · " + room.goal(), now);
     }
@@ -378,17 +381,6 @@ public class RoundCommandServiceImpl implements RoundCommandService {
     private static int promptRev(RoundSnapshot previous, String prompt) {
         if (previous == null) return prompt.isEmpty() ? 0 : 1;
         return prompt.equals(previous.prompt()) ? previous.promptRev() : previous.promptRev() + 1;
-    }
-
-    private static int noticeRev(RoundSnapshot previous, String notice) {
-        if (previous == null) return notice.isEmpty() ? 0 : 1;
-        return notice.equals(previous.notice()) ? previous.noticeRev() : previous.noticeRev() + 1;
-    }
-
-    private static String noticeEventText(RoundSnapshot previous, String notice) {
-        if (previous == null) return notice.isEmpty() ? null : "群主设置了公告：" + notice;
-        if (notice.equals(previous.notice())) return null;
-        return notice.isEmpty() ? "群主已清空公告" : "群主更新了公告：" + notice;
     }
 
     private String toJson(Object value) {

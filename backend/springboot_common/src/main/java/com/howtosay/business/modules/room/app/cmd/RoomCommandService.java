@@ -10,6 +10,8 @@ public interface RoomCommandService {
     String createRoom(String userId, String goal);
     String joinRoom(String userId, String code);
     void clearAgentHistory(RoomCommand command);
+    void updateNotice(RoomCommand command, String notice);
+    void removeMember(RoomCommand command, String userId);
     void updateGoal(RoomCommand command, String goal);
     /** Empty if already joined. */
     Optional<ApplicationResult> applyToRoom(RoomCommand command);

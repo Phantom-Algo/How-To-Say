@@ -3,9 +3,15 @@ export const phases = {
   CLOSED: '已结算', EMPTY: '无人提交', FAILED: '生成失败',
 }
 
-export const formatTime = value => new Date(value).toLocaleString('zh-CN', {
-  timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit',
+const chatTime = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
 })
+
+export function formatTime(value, now = Date.now()) {
+  const text = chatTime.format(new Date(value))
+  return text.slice(text.slice(0, 4) === chatTime.format(new Date(now)).slice(0, 4) ? 5 : 2)
+}
 
 export function mergeRoom(old, next) {
   if (!old) return next
@@ -71,4 +77,17 @@ export async function readEvents(after, latest, fetchPage) {
   } while (page.has_more)
   // 入群前的事件不可见，服务端可能返回空页和原游标。
   return { items, after: Math.max(latest, after) }
+}
+
+export function directoryGroups(rooms, order) {
+  const groups = [
+    { role: 'OWNER', title: '我的群' },
+    { role: 'MEMBER', title: '我加入的群' },
+  ]
+  for (const group of groups) {
+    const recent = order[group.role] === 'recent'
+    const time = room => Date.parse(recent ? room.last_message_at ?? room.created_at : room.created_at)
+    group.rooms = rooms.filter(room => room.role === group.role).sort((a, b) => time(b) - time(a))
+  }
+  return groups.filter(group => group.rooms.length)
 }

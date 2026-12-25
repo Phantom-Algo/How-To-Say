@@ -9,7 +9,7 @@ import com.howtosay.business.modules.round.enums.PhaseEnum;
 import java.time.Instant;
 
 /** Shared can be cached by revision. All other fields belong to the caller or database clock. */
-public record RoomView(Shared shared, RoleEnum role, String code, Instant serverNow,
+public record RoomView(Shared shared, RoleEnum role, String code, String notice, Instant serverNow,
                        boolean eligible, boolean submitted, boolean voted) {
     public record Shared(String roomId, String goal, int memberCount, int revision, long lastEventSeq,
                          Instant codeExpiresAt, Round current) {}

@@ -15,7 +15,10 @@ A 使用相对路径 `/api/v1`，由 Vite 代理至电脑上的 `http://127.0.0.
 | I1 | POST /auth/register、POST /auth/login | Credentials，username、password | 公开。成功返回 access_token、expires_at、user_id |
 | I1 | POST /rooms | CreateRoom，goal | 已登录，创建者为 OWNER，current=null |
 | I1 | PATCH G | UpdateGoal，goal | 仅群主，修改群目标，返回 Room。已发布轮次的目标不变 |
-| I1 | GET /rooms | 无 | Directory，当前账号的群与入群申请 |
+| I1 | GET /rooms | 无 | Directory，当前账号的群与入群申请。群摘要含 created_at 和 last_message_at，后者在无消息时为 null |
+| I1 | GET G/members | 无 | 当前成员可读取用户名和角色，只有群主能收到移人所需的 user_id，其他人收到 null |
+| I1 | DELETE G/members/{user_id} | 无 | 仅群主可移出其他成员。复用退群清理与重入规则，返回 Room |
+| I1 | PATCH G/notice | notice，0–500 字 | 仅群主。清空传空串，有变化时追加一条 round_id 为 null 的 NOTICE，返回 Room |
 | I1 | POST /rooms/join | JoinRoom，code 为六位字符串 | 有效期内凭码免审，包含退群后再次加入、待审和曾被拒绝者。成功直接返回 Room |
 | I1 | POST G/requests | 无 | 按全局群 ID 申请，返回 JoinOutcome。未在群为 PENDING + application，已入群为 JOINED + room |
 | I1 | GET G/requests | 无 | 仅群主。PendingList 返回待审申请 ID、用户名和时间 |
@@ -45,17 +48,17 @@ A 使用相对路径 `/api/v1`，由 Vite 代理至电脑上的 `http://127.0.0.
 
 ### Room 读取与更新
 
-- `current=null` 为等待群主首次发问卷或直接决策。房间人数 member_count 与历史轮 eligible_count 分开，role 来自认证上下文。eligible、submitted、voted 仅属于当前调用者，无成员列表、提交数和中途票数。只在 COLLECTING / VOTING 返回非空 deadline_at。PUBLISHED、VOTING、CLOSED 有 proposal，仅 CLOSED 有 tally。仅 FAILED 有 failure，其余 can_retry=false。
+- `current=null` 为等待群主首次发问卷或直接决策。房间人数 member_count 与历史轮 eligible_count 分开，role 来自认证上下文。eligible、submitted、voted 仅属于当前调用者，群快照不含成员列表、提交数和中途票数。成员列表由独立接口提供，不返回参与记录。只在 COLLECTING / VOTING 返回非空 deadline_at。PUBLISHED、VOTING、CLOSED 有 proposal，仅 CLOSED 有 tally。仅 FAILED 有 failure，其余 can_retry=false。
 - 前台每 2 秒读取一次，页面隐藏暂停，恢复立即读。禁止并发轮询，快照以房间 revision 递增覆盖，仅公共状态变化时递增，个人提交和投票不改变公开版本。相同 revision 取更新的 server_now 校时，同轮本人回执只能从 false 变为 true，避免晚到的轮询覆盖回执。倒计时按 `deadline_at - server_now - 本地单调经过时间` 计算，归零锁按钮并刷新，等服务端推进。重连清除旧轮草稿，401 重新登录后用 room_id 恢复。URL 不携带令牌。
 - 阶段、角色和时间决定按钮。收到 409 或提交超时先 GET，看本人回执，禁止无条件重放。群主创建房间禁双击，创建超时时不自动重建。旧 ID 的任何变更都拒绝。
 - 问卷请求 Config 只传 prompt（0–1000 字）、notice（0–500 字）、sections（1–10 项）和 collect_seconds（30–1800 秒，默认 300）。不传独立的位置或出发时间字段。投票时默认传 vote_seconds=60。
 - 首次编辑时前端预填“想要的”和“不想要的”，可改名、删除或调整顺序。两题与新增题遵循相同规则，总共最多 10 个。再次收集使用最近问卷的题目，提示词默认空，公告取当前值。模块 key 用于在本轮定位输入框，不能用来跨轮匹配。新建模块可使用全新的 key。标题去除首尾空白后为 1–20 字，同一轮内按完全相同的文字判重。entries 与 sections 一一对应，每项最多 300 字，未填或只有空格时传空串，允许全部为空。
 - 配置错误返回 422 INVALID_INPUT，field 指向对应控件，例如 config.sections[2].title 表示第 3 个标题。成员不足返回 409 TOO_FEW_MEMBERS。未通过检查不得创建轮次、递增说明版本、追加消息或启动计时。A 留在原页，保留所有输入，在出错位置提示。遇到 GOAL_CHANGED 只更新目标并要求确认。如响应丢失则先 GET G，比对 previous_round_id 和实际阶段，未确认前禁止重复发布。
 
-- 开启新轮时 B 对 prompt、notice 分别去首尾空格、统一换行后与上轮比较。初始版本为 0，首次非空、修改或清空各自 +1。提示词每轮非空就发 PROMPT，跨轮同文也发。公告仅在新增、变更或清空时发 NOTICE。问卷按 PROMPT → NOTICE → COLLECTING 排列，DIRECT 继承公告，按 PROMPT → DECIDING 排列。重试只发 DECIDING。历史消息保留当时公开文本。进入生成、公示、投票、结算、空轮、失败分别写同名阶段事件；重试可再次出现 DECIDING。公示含 proposal，结算含 tally，其他无关字段为 null。Event.text 最多 1200 字，完整容纳 1000 字提示词和消息标题。每次公共状态和相应事件同事务写入。无个人事件。
-- A 比较 last_event_seq，按 next_after 补读至 has_more=false，按群和 seq 去重，按账号和群保存最近已提醒序号。首次进入使用快照展示当前说明，群页顶部固定最新非空 current.config.notice，变更后更新，清空后撤下。公告变更单独提醒，群主输入按普通消息提示，历史消息不重弹。后端限制新成员只能补读本次入群后的公开事件，当前阶段及生效说明始终由快照提供。
+- 开启新轮时 B 先去除首尾空格、统一换行，再将 prompt 与上轮比较、notice 与当前群公告比较。初始版本为 0，首次非空、修改或清空各自 +1。提示词每轮非空就发 PROMPT，跨轮同文也发。公告仅在新增、变更或清空时发 NOTICE。问卷按 PROMPT → NOTICE → COLLECTING 排列，DIRECT 继承公告，按 PROMPT → DECIDING 排列。重试只发 DECIDING。历史消息保留当时公开文本。进入生成、公示、投票、结算、空轮、失败分别写同名阶段事件；重试可再次出现 DECIDING。公示含 proposal，结算含 tally，其他无关字段为 null。Event.text 最多 1200 字，完整容纳 1000 字提示词和消息标题。每次公共状态和相应事件同事务写入。无个人事件。
+- A 比较 last_event_seq，按 next_after 补读至 has_more=false，按群和 seq 去重，按账号和群保存最近已提醒序号。首次进入使用快照展示当前说明，群页顶部固定最新非空 Room.notice，变更后更新，清空后撤下。公告变更单独提醒，群主输入按普通消息提示，历史消息不重弹。后端限制新成员只能补读本次入群后的公开事件，当前阶段及生效说明始终由快照提供。
 
-**响应配置**　current.config.type 为 QUESTIONNAIRE 或 DIRECT，历史配置缺 type 按问卷读取。DIRECT 只含 type、prompt 和继承的 notice。若有前一问卷，current.questionnaire_template 提供 sections 和 collect_seconds 供下次编辑。StartRound 请求只传原四个配置字段。
+**响应配置**　Room.notice 是群的当前公告，current.config.notice 是本轮发布时的公告快照。current.config.type 为 QUESTIONNAIRE 或 DIRECT，历史配置缺 type 按问卷读取。DIRECT 只含 type、prompt 和继承的 notice。若有前一问卷，current.questionnaire_template 提供 sections 和 collect_seconds 供下次编辑。StartRound 请求只传原四个配置字段。
 
 ### I2 · GET R/previous-answer
 

@@ -7,6 +7,7 @@ import java.util.List;
 public interface RoomQueryService {
     RoomView getRoom(RoomQuery query);
     DirectoryView myRooms(String userId);
+    List<MemberView> listMembers(RoomQuery query);
     List<ApplicantView> listRequests(RoomQuery query);
     FeedView listEvents(RoomQuery query, long after);
 }

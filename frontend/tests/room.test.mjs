@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { api } from '../shared/api/client.js'
-import { mergeRoom, questionnaire, readEvents, secondsLeft, validateRound } from '../shared/room.js'
+import { formatTime, directoryGroups, mergeRoom, questionnaire, readEvents, secondsLeft, validateRound } from '../shared/room.js'
 
 const examples = JSON.parse(readFileSync(new URL('../../docs/infra/examples.json', import.meta.url)))
 const room = examples.Room
@@ -80,4 +80,44 @@ test('离线翻页按 seq 去重，空页跳过不可见的入群前消息', asy
   assert.deepEqual(cursors, [7,9])
   assert.deepEqual(result.items, items)
   assert.deepEqual(await readEvents(0, 10, async () => ({ items: [], next_after: 0, has_more: false })), { items: [], after: 10 })
+})
+
+test('无群或仅有一种身份时隐藏整个空分组', () => {
+  const order = { OWNER: 'recent', MEMBER: 'recent' }
+  assert.deepEqual(directoryGroups([], order), [])
+  for (const role of ['OWNER', 'MEMBER']) {
+    const groups = directoryGroups([{ role, room_id: 'one' }], order)
+    assert.deepEqual(groups.map(group => group.role), [role])
+  }
+})
+
+test('两组独立按最后消息或建群时间倒序，无消息的群使用建群时间', () => {
+  const rooms = ['OWNER', 'MEMBER'].flatMap(role => [
+    { role, room_id: 'new', created_at: '2026-12-23T02:00:00Z', last_message_at: null },
+    { role, room_id: 'active', created_at: '2026-12-21T01:00:00Z', last_message_at: '2026-12-23T11:00:00+08:00' },
+    { role, room_id: 'quiet', created_at: '2026-12-22T01:00:00Z', last_message_at: '2026-12-23T01:00:00Z' },
+  ])
+  const ids = group => group.rooms.map(room => room.room_id)
+  const recent = ['active', 'new', 'quiet']
+  assert.deepEqual(directoryGroups(rooms, { OWNER: 'recent', MEMBER: 'recent' }).map(ids), [recent, recent])
+  assert.deepEqual(directoryGroups(rooms, { OWNER: 'created', MEMBER: 'recent' }).map(ids),
+    [['new', 'quiet', 'active'], recent])
+})
+
+test('聊天时间按上海日期跨年，当年省略年份', () => {
+  const now = '2027-01-01T00:01:00+08:00'
+  assert.equal(formatTime('2026-12-31T16:00:05Z', now), '01/01 00:00:05')
+  assert.equal(formatTime('2026-12-31T15:59:59Z', now), '26/12/31 23:59:59')
+})
+
+test('群设置只对公告发送请求体，移人按群和成员 ID 定位', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({}))
+  await api.listMembers('g/1')
+  await api.removeMember('g/1', 'u 2')
+  await api.updateNotice('g/1', '')
+  assert.deepEqual(fetch.mock.calls.map(({ arguments: [url, options] }) => [url, options.method, options.body]), [
+    ['/api/v1/rooms/g%2F1/members', 'GET', undefined],
+    ['/api/v1/rooms/g%2F1/members/u%202', 'DELETE', undefined],
+    ['/api/v1/rooms/g%2F1/notice', 'PATCH', '{"notice":""}'],
+  ])
 })

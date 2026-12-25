@@ -158,7 +158,8 @@
       "goal": "今晚去哪吃"
     },
     "code_expires_at": "2026-12-18T17:34:00+08:00",
-    "last_event_seq": 3
+    "last_event_seq": 3,
+    "notice": "预算按人均填写"
   },
   "StartDirect": {
     "previous_round_id": "r1",

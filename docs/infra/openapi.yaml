@@ -622,6 +622,89 @@ paths:
           minLength: 1
           maxLength: 64
         in: path
+  /api/v1/rooms/{room_id}/members:
+    get:
+      operationId: listMembers
+      summary: 群内查看当前成员，只有群主收到成员 ID
+      tags: [B · 房间业务]
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        '200':
+          description: MemberList
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberList'
+        default:
+          description: 业务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/rooms/{room_id}/members/{user_id}:
+    delete:
+      operationId: removeMember
+      summary: 群主移出其他成员
+      tags: [B · 房间业务]
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 64}
+      - name: user_id
+        in: path
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          description: 业务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/rooms/{room_id}/notice:
+    patch:
+      operationId: updateNotice
+      summary: 群主独立设置或清空公告
+      tags: [B · 房间业务]
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 64}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [notice]
+              properties:
+                notice: {type: string, maxLength: 500}
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          description: 业务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/v1/rooms/{room_id}/events:
     get:
       operationId: listEvents
@@ -1127,6 +1210,23 @@ components:
           maxLength: 500
           pattern: \S
           description: 去掉首尾空白后为 1–500 字
+    MemberList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [user_id, username, role]
+            properties:
+              user_id:
+                type: [string, 'null']
+                description: 仅对群主返回 ID
+              username: {type: string}
+              role: {type: string, enum: [OWNER, MEMBER]}
     Room:
       type: object
       additionalProperties: false
@@ -1141,7 +1241,12 @@ components:
       - current
       - code_expires_at
       - last_event_seq
+      - notice
       properties:
+        notice:
+          type: string
+          maxLength: 500
+          description: 当前置顶公告，空字符串表示未设置
         room_id:
           type: string
           minLength: 1
@@ -1317,7 +1422,19 @@ components:
             - goal
             - role
             - phase
+            - created_at
+            - last_message_at
             properties:
+              created_at:
+                type: string
+                format: date-time
+                description: 群创建时间
+              last_message_at:
+                description: 最后一条群消息的发送时间，尚无消息时为 null
+                anyOf:
+                - type: string
+                  format: date-time
+                - type: 'null'
               room_id:
                 type: string
                 minLength: 1
@@ -1435,7 +1552,8 @@ components:
           minimum: 0
           maximum: 9007199254740991
         round_id:
-          type: string
+          description: 独立发布的公告无关联轮次
+          type: [string, 'null']
           minLength: 1
           maxLength: 64
         kind:

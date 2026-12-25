@@ -9,7 +9,8 @@
     "revision": 4,
     "current": null,
     "code_expires_at": "2026-12-18T17:34:00+08:00",
-    "last_event_seq": 0
+    "last_event_seq": 0,
+    "notice": ""
   },
   "form": {
     "room_id": "g1",
@@ -57,7 +58,8 @@
       "goal": "今晚去哪吃"
     },
     "code_expires_at": "2026-12-18T17:34:00+08:00",
-    "last_event_seq": 3
+    "last_event_seq": 3,
+    "notice": "预算按人均填写"
   },
   "sent": {
     "room_id": "g1",
@@ -105,7 +107,8 @@
       "goal": "今晚去哪吃"
     },
     "code_expires_at": "2026-12-18T17:34:00+08:00",
-    "last_event_seq": 3
+    "last_event_seq": 3,
+    "notice": "预算按人均填写"
   },
   "thinking": {
     "room_id": "g1",
@@ -153,7 +156,8 @@
       "goal": "今晚去哪吃"
     },
     "code_expires_at": "2026-12-18T17:34:00+08:00",
-    "last_event_seq": 4
+    "last_event_seq": 4,
+    "notice": "预算按人均填写"
   },
   "failed": {
     "room_id": "g1",
@@ -201,7 +205,8 @@
       "goal": "今晚去哪吃"
     },
     "code_expires_at": "2026-12-18T17:34:00+08:00",
-    "last_event_seq": 5
+    "last_event_seq": 5,
+    "notice": "预算按人均填写"
   },
   "empty": {
     "room_id": "g1",
@@ -249,7 +254,8 @@
       "goal": "今晚去哪吃"
     },
     "code_expires_at": "2026-12-18T17:34:00+08:00",
-    "last_event_seq": 4
+    "last_event_seq": 4,
+    "notice": "预算按人均填写"
   },
   "published": {
     "room_id": "g1",
@@ -316,7 +322,8 @@
       "goal": "今晚去哪吃"
     },
     "code_expires_at": "2026-12-18T17:34:00+08:00",
-    "last_event_seq": 5
+    "last_event_seq": 5,
+    "notice": "预算按人均填写"
   },
   "voting": {
     "room_id": "g1",
@@ -383,7 +390,8 @@
       "goal": "今晚去哪吃"
     },
     "code_expires_at": "2026-12-18T17:34:00+08:00",
-    "last_event_seq": 6
+    "last_event_seq": 6,
+    "notice": "预算按人均填写"
   },
   "tie": {
     "room_id": "g1",
@@ -455,7 +463,8 @@
       "goal": "今晚去哪吃"
     },
     "code_expires_at": "2026-12-18T17:34:00+08:00",
-    "last_event_seq": 7
+    "last_event_seq": 7,
+    "notice": "预算按人均填写"
   },
   "pass": {
     "room_id": "g1",
@@ -527,7 +536,8 @@
       "goal": "今晚去哪吃"
     },
     "code_expires_at": "2026-12-18T17:34:00+08:00",
-    "last_event_seq": 7
+    "last_event_seq": 7,
+    "notice": "预算按人均填写"
   },
   "again": {
     "room_id": "g1",
@@ -575,7 +585,8 @@
       "goal": "今晚去哪吃"
     },
     "code_expires_at": "2026-12-18T17:34:00+08:00",
-    "last_event_seq": 10
+    "last_event_seq": 10,
+    "notice": "注明晚饭预算"
   },
   "direct": {
     "room_id": "g1",
@@ -625,6 +636,7 @@
       }
     },
     "code_expires_at": "2026-12-18T17:34:00+08:00",
-    "last_event_seq": 9
+    "last_event_seq": 9,
+    "notice": "预算按人均填写"
   }
 }

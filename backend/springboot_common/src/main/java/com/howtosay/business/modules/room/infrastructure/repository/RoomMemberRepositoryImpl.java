@@ -2,11 +2,13 @@ package com.howtosay.business.modules.room.infrastructure.repository;
 
 import com.howtosay.business.common.error.BusinessException;
 import com.howtosay.business.common.error.ErrorCodeEnum;
+import com.howtosay.business.modules.room.domain.entity.MemberProfile;
 import com.howtosay.business.modules.room.domain.entity.RoomMember;
 import com.howtosay.business.modules.room.domain.repository.RoomMemberRepository;
 import com.howtosay.business.modules.room.infrastructure.converter.RoomConverter;
 import com.howtosay.business.modules.room.infrastructure.mapper.RoomMemberMapper;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
@@ -21,6 +23,11 @@ public class RoomMemberRepositoryImpl implements RoomMemberRepository {
     @Override
     public Optional<RoomMember> find(String roomId, String userId) {
         return Optional.ofNullable(RoomConverter.toDomain(members.selectOne(roomId, userId)));
+    }
+
+    @Override
+    public List<MemberProfile> listActive(String roomId) {
+        return members.listActive(roomId);
     }
 
     @Override

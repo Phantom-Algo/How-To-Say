@@ -1,7 +1,9 @@
 package com.howtosay.business.modules.room.infrastructure.mapper;
 
+import com.howtosay.business.modules.room.domain.entity.MemberProfile;
 import com.howtosay.business.modules.room.infrastructure.dataobject.RoomMemberDO;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -12,6 +14,16 @@ import org.apache.ibatis.annotations.Update;
 public interface RoomMemberMapper {
     @Select("SELECT * FROM room_members WHERE room_id = #{roomId} AND user_id = #{userId}")
     RoomMemberDO selectOne(@Param("roomId") String roomId, @Param("userId") String userId);
+
+    @Select("""
+            SELECT m.user_id, u.username
+            FROM room_members m
+            JOIN users u ON u.id = m.user_id
+            JOIN rooms r ON r.room_id = m.room_id
+            WHERE m.room_id = #{roomId} AND m.left_at IS NULL
+            ORDER BY m.user_id = r.owner_id DESC, u.username
+            """)
+    List<MemberProfile> listActive(@Param("roomId") String roomId);
 
     @Select("SELECT COUNT(*) FROM room_members WHERE room_id = #{roomId} AND left_at IS NULL")
     int countActive(@Param("roomId") String roomId);

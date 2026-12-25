@@ -11,6 +11,17 @@ import java.security.Principal;
 /** Implement this contract in the module's RestController. Principal.getName() is the JWT subject. */
 @RequestMapping("/api/v1/rooms")
 public interface RoomApi {
+    @GetMapping("/{room_id}/members")
+    MemberListResponse listMembers(Principal actor, @PathVariable("room_id") String roomId);
+
+    @DeleteMapping("/{room_id}/members/{user_id}")
+    RoomResponse removeMember(Principal actor, @PathVariable("room_id") String roomId,
+                              @PathVariable("user_id") String userId);
+
+    @PatchMapping("/{room_id}/notice")
+    RoomResponse updateNotice(Principal actor, @PathVariable("room_id") String roomId,
+                              @RequestBody NoticeRequest input);
+
     @DeleteMapping("/{room_id}/agent-history")
     RoomResponse clearAgentHistory(Principal actor, @PathVariable("room_id") String roomId);
 

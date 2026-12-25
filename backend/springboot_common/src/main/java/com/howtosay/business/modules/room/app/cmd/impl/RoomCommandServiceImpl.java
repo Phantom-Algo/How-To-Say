@@ -7,15 +7,18 @@ import com.howtosay.business.infrastructure.db.DatabaseClock;
 import com.howtosay.business.modules.room.app.cmd.RoomCommandService;
 import com.howtosay.business.modules.room.domain.entity.JoinRequest;
 import com.howtosay.business.modules.room.domain.entity.Room;
+import com.howtosay.business.modules.room.domain.entity.RoomEvent;
 import com.howtosay.business.modules.room.domain.entity.RoomMember;
 import com.howtosay.business.modules.room.domain.repository.JoinRequestRepository;
 import com.howtosay.business.modules.room.domain.repository.RoomCleanupPort;
+import com.howtosay.business.modules.room.domain.repository.RoomEventRepository;
 import com.howtosay.business.modules.room.domain.repository.RoomMemberRepository;
 import com.howtosay.business.modules.room.domain.repository.RoomRepository;
 import com.howtosay.business.modules.room.domain.value.RoomPolicy;
 import com.howtosay.business.modules.room.dto.cmd.RoomCommand;
 import com.howtosay.business.modules.room.dto.result.ApplicationResult;
 import com.howtosay.business.modules.room.enums.DepartureEnum;
+import com.howtosay.business.modules.room.enums.EventKindEnum;
 import com.howtosay.business.modules.room.enums.RequestStatusEnum;
 import com.howtosay.business.modules.room.enums.ReviewEnum;
 import com.howtosay.business.modules.round.domain.repository.AnswerRepository;
@@ -33,6 +36,7 @@ public class RoomCommandServiceImpl implements RoomCommandService {
     private static final int CODE_RETRY_LIMIT = 10;
 
     private final RoomRepository rooms;
+    private final RoomEventRepository events;
     private final RoomMemberRepository members;
     private final JoinRequestRepository requests;
     private final RoomCleanupPort cleanup;
@@ -41,11 +45,13 @@ public class RoomCommandServiceImpl implements RoomCommandService {
     private final AnswerRepository answers;
 
     public RoomCommandServiceImpl(RoomRepository rooms, RoomMemberRepository members,
+                                  RoomEventRepository events,
                                   JoinRequestRepository requests, RoomCleanupPort cleanup,
                                   DatabaseClock clock, RoundWorkRepository rounds, AnswerRepository answers) {
         this.rounds = rounds;
         this.answers = answers;
         this.rooms = rooms;
+        this.events = events;
         this.members = members;
         this.requests = requests;
         this.cleanup = cleanup;
@@ -87,7 +93,7 @@ public class RoomCommandServiceImpl implements RoomCommandService {
         for (int attempt = 0; attempt < CODE_RETRY_LIMIT; attempt++) {
             String code = IdUtils.sixDigits();
             Room room = new Room(roomId, userId, goal, code, now.plus(RoomPolicy.CODE_TTL),
-                    null, 0, 0, null, null, null);
+                    null, 0, 0, null, null, null, "", 0);
             try {
                 rooms.insert(room);
                 return;
@@ -97,6 +103,19 @@ public class RoomCommandServiceImpl implements RoomCommandService {
                 }
             }
         }
+    }
+
+    @Override
+    @Transactional
+    public void updateNotice(RoomCommand command, String notice) {
+        Room room = requireLockedRoom(command.roomId());
+        requireOwner(command.userId(), room);
+        String text = room.noticeEventText(notice);
+        if (text == null) return;
+        rooms.updateNotice(room.roomId(), notice);
+        rooms.bumpRevision(room.roomId());
+        long seq = events.nextSequence(room.roomId());
+        events.insert(room.roomId(), new RoomEvent(seq, null, EventKindEnum.NOTICE, clock.now(), text, null, null));
     }
 
     @Override
@@ -193,10 +212,28 @@ public class RoomCommandServiceImpl implements RoomCommandService {
         if (member.isEmpty() || member.get().leftAt() != null) {
             throw new BusinessException(ErrorCodeEnum.FORBIDDEN);
         }
-        members.leave(room.roomId(), command.userId(), now);
-        cleanup.deleteUserCopies(room.roomId(), command.userId());
-        rooms.bumpRevision(room.roomId());
+        revokeMembership(room.roomId(), command.userId(), now);
         return DepartureEnum.LEFT;
+    }
+
+    @Override
+    @Transactional
+    public void removeMember(RoomCommand command, String userId) {
+        Room room = requireLockedRoom(command.roomId());
+        requireOwner(command.userId(), room);
+        if (room.ownerId().equals(userId)) {
+            throw new BusinessException(ErrorCodeEnum.INVALID_INPUT, "user_id", "不能移出群主");
+        }
+        if (members.find(room.roomId(), userId).filter(m -> m.leftAt() == null).isEmpty()) {
+            throw new BusinessException(ErrorCodeEnum.INVALID_INPUT, "user_id", "该成员已不在群内");
+        }
+        revokeMembership(room.roomId(), userId, clock.now());
+    }
+
+    private void revokeMembership(String roomId, String userId, Instant now) {
+        members.leave(roomId, userId, now);
+        cleanup.deleteUserCopies(roomId, userId);
+        rooms.bumpRevision(roomId);
     }
 
     /**

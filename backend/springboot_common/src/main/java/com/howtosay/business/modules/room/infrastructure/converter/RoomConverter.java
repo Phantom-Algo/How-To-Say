@@ -27,7 +27,7 @@ public final class RoomConverter {
         return new Room(row.roomId, row.ownerId, row.goal, row.code, fromDb(row.codeExpiresAt),
                 row.currentRoundId, row.revision == null ? 0 : row.revision,
                 row.lastEventSeq == null ? 0L : row.lastEventSeq, fromDb(row.dissolvedAt),
-                row.agentSessionId, row.agentHeadJobId);
+                row.agentSessionId, row.agentHeadJobId, row.notice, row.noticeRev);
     }
 
     public static RoomDO toDo(Room room) {
@@ -35,6 +35,8 @@ public final class RoomConverter {
         row.roomId = room.roomId();
         row.ownerId = room.ownerId();
         row.goal = room.goal();
+        row.notice = room.notice();
+        row.noticeRev = room.noticeRev();
         row.code = room.code();
         row.codeExpiresAt = toDb(room.codeExpiresAt());
         row.currentRoundId = room.currentRoundId();
@@ -82,7 +84,8 @@ public final class RoomConverter {
     public static JoinedRoom toDomain(DirectoryRoomDO row) {
         if (row == null) return null;
         return new JoinedRoom(row.roomId, row.goal, row.ownerId,
-                row.phase == null || row.phase.isBlank() ? null : PhaseEnum.valueOf(row.phase));
+                row.phase == null || row.phase.isBlank() ? null : PhaseEnum.valueOf(row.phase),
+                fromDb(row.createdAt), fromDb(row.lastMessageAt));
     }
 
     public static PendingApplicant toDomain(PendingApplicantDO row) {

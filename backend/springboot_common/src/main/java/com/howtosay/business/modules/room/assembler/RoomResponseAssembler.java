@@ -5,6 +5,7 @@ import com.howtosay.business.modules.room.dto.resp.DepartureResponse;
 import com.howtosay.business.modules.room.dto.resp.DirectoryResponse;
 import com.howtosay.business.modules.room.dto.resp.FeedResponse;
 import com.howtosay.business.modules.room.dto.resp.JoinOutcomeResponse;
+import com.howtosay.business.modules.room.dto.resp.MemberListResponse;
 import com.howtosay.business.modules.room.dto.resp.PendingListResponse;
 import com.howtosay.business.modules.room.dto.resp.RequestStatusResponse;
 import com.howtosay.business.modules.room.dto.resp.RoomResponse;
@@ -12,6 +13,7 @@ import com.howtosay.business.modules.room.dto.result.ApplicationResult;
 import com.howtosay.business.modules.room.dto.view.ApplicantView;
 import com.howtosay.business.modules.room.dto.view.DirectoryView;
 import com.howtosay.business.modules.room.dto.view.FeedView;
+import com.howtosay.business.modules.room.dto.view.MemberView;
 import com.howtosay.business.modules.room.dto.view.RoomView;
 import com.howtosay.business.modules.room.enums.DepartureEnum;
 import com.howtosay.business.modules.round.dto.resp.RoundResponse;
@@ -23,18 +25,25 @@ public final class RoomResponseAssembler {
 
     public static RoomResponse toResponse(RoomView view) {
         var shared = view.shared();
-        return new RoomResponse(shared.roomId(), shared.goal(), view.code(), view.role(), shared.memberCount(),
+        return new RoomResponse(shared.roomId(), shared.goal(), view.notice(), view.code(), view.role(), shared.memberCount(),
                 view.serverNow(), shared.revision(), round(view), shared.codeExpiresAt(), shared.lastEventSeq());
     }
 
     public static DirectoryResponse toDirectoryResponse(DirectoryView view) {
         var rooms = view.rooms().stream()
-                .map(room -> new DirectoryResponse.Summary(room.roomId(), room.goal(), room.role(), room.phase()))
+                .map(room -> new DirectoryResponse.Summary(room.roomId(), room.goal(), room.role(), room.phase(),
+                        room.createdAt(), room.lastMessageAt()))
                 .toList();
         var applications = view.applications().stream()
                 .map(app -> new RequestStatusResponse(app.roomId(), app.requestId(), app.status()))
                 .toList();
         return new DirectoryResponse(rooms, applications);
+    }
+
+    public static MemberListResponse toMemberListResponse(List<MemberView> members) {
+        return new MemberListResponse(members.stream()
+                .map(member -> new MemberListResponse.Member(member.userId(), member.username(), member.role()))
+                .toList());
     }
 
     public static PendingListResponse toPendingListResponse(List<ApplicantView> applicants) {

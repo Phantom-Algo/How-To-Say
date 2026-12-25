@@ -21,6 +21,7 @@ import com.howtosay.business.modules.room.dto.query.RoomQuery;
 import com.howtosay.business.modules.room.dto.view.ApplicantView;
 import com.howtosay.business.modules.room.dto.view.DirectoryView;
 import com.howtosay.business.modules.room.dto.view.FeedView;
+import com.howtosay.business.modules.room.dto.view.MemberView;
 import com.howtosay.business.modules.room.dto.view.RoomView;
 import com.howtosay.business.modules.room.enums.RoleEnum;
 import com.howtosay.business.modules.room.infrastructure.cache.RoomCache;
@@ -64,14 +65,8 @@ public class RoomQueryServiceImpl implements RoomQueryService {
     @Override
     @Transactional(readOnly = true)
     public RoomView getRoom(RoomQuery query) {
-        Room room = rooms.findById(query.roomId())
-                .orElseThrow(() -> new BusinessException(ErrorCodeEnum.NOT_FOUND));
-        if (room.dissolvedAt() != null) {
-            throw new BusinessException(ErrorCodeEnum.DISSOLVED);
-        }
-        RoomMember member = members.find(room.roomId(), query.userId())
-                .filter(found -> found.leftAt() == null)
-                .orElseThrow(() -> new BusinessException(ErrorCodeEnum.FORBIDDEN));
+        Room room = requireRoom(query.roomId());
+        RoomMember member = requireMember(query);
 
         RoomView.Shared shared = roomCache.readAuthorized(room.roomId(), room.revision(),
                 () -> loadShared(room));
@@ -80,8 +75,35 @@ public class RoomQueryServiceImpl implements RoomQueryService {
         String visibleCode = room.code() != null && RoomPolicy.isCodeActive(now, room.codeExpiresAt())
                 ? room.code() : null;
         RoundMemberRecord state = currentRoundState(room, member, query.userId());
-        return new RoomView(shared, role, visibleCode, now,
+        return new RoomView(shared, role, visibleCode, room.notice(), now,
                 state != null, state != null && state.submitted(), state != null && state.voted());
+    }
+
+    private Room requireRoom(String roomId) {
+        Room room = rooms.findById(roomId)
+                .orElseThrow(() -> new BusinessException(ErrorCodeEnum.NOT_FOUND));
+        if (room.dissolvedAt() != null) {
+            throw new BusinessException(ErrorCodeEnum.DISSOLVED);
+        }
+        return room;
+    }
+
+    private RoomMember requireMember(RoomQuery query) {
+        return members.find(query.roomId(), query.userId())
+                .filter(found -> found.leftAt() == null)
+                .orElseThrow(() -> new BusinessException(ErrorCodeEnum.FORBIDDEN));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<MemberView> listMembers(RoomQuery query) {
+        Room room = requireRoom(query.roomId());
+        requireMember(query);
+        boolean owner = query.userId().equals(room.ownerId());
+        return members.listActive(room.roomId()).stream()
+                .map(profile -> new MemberView(owner ? profile.userId() : null, profile.username(),
+                        profile.userId().equals(room.ownerId()) ? RoleEnum.OWNER : RoleEnum.MEMBER))
+                .toList();
     }
 
     private RoomView.Shared loadShared(Room room) {
@@ -125,7 +147,8 @@ public class RoomQueryServiceImpl implements RoomQueryService {
     public DirectoryView myRooms(String userId) {
         List<DirectoryView.Room> joined = rooms.findJoinedRooms(userId).stream()
                 .map(room -> new DirectoryView.Room(room.roomId(), room.goal(),
-                        userId.equals(room.ownerId()) ? RoleEnum.OWNER : RoleEnum.MEMBER, room.phase()))
+                        userId.equals(room.ownerId()) ? RoleEnum.OWNER : RoleEnum.MEMBER, room.phase(),
+                        room.createdAt(), room.lastMessageAt()))
                 .toList();
         Map<String, JoinRequest> latestByRoom = new LinkedHashMap<>();
         for (JoinRequest request : requests.findByUser(userId)) {
@@ -141,11 +164,7 @@ public class RoomQueryServiceImpl implements RoomQueryService {
     @Override
     @Transactional(readOnly = true)
     public List<ApplicantView> listRequests(RoomQuery query) {
-        Room room = rooms.findById(query.roomId())
-                .orElseThrow(() -> new BusinessException(ErrorCodeEnum.NOT_FOUND));
-        if (room.dissolvedAt() != null) {
-            throw new BusinessException(ErrorCodeEnum.DISSOLVED);
-        }
+        Room room = requireRoom(query.roomId());
         if (!query.userId().equals(room.ownerId())) {
             throw new BusinessException(ErrorCodeEnum.FORBIDDEN);
         }
@@ -158,14 +177,8 @@ public class RoomQueryServiceImpl implements RoomQueryService {
     @Override
     @Transactional(readOnly = true)
     public FeedView listEvents(RoomQuery query, long after) {
-        Room room = rooms.findById(query.roomId())
-                .orElseThrow(() -> new BusinessException(ErrorCodeEnum.NOT_FOUND));
-        if (room.dissolvedAt() != null) {
-            throw new BusinessException(ErrorCodeEnum.DISSOLVED);
-        }
-        RoomMember member = members.find(room.roomId(), query.userId())
-                .filter(found -> found.leftAt() == null)
-                .orElseThrow(() -> new BusinessException(ErrorCodeEnum.FORBIDDEN));
+        Room room = requireRoom(query.roomId());
+        RoomMember member = requireMember(query);
         long effectiveAfter = Math.max(after, member.joinedAfterSeq());
         List<RoomEvent> rows = events.findAfter(room.roomId(), effectiveAfter, 51);
         boolean hasMore = rows.size() > 50;
